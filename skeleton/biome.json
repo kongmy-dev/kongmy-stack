@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/1.8.3/schema.json",
+  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -13,8 +13,11 @@
       "build",
       ".next",
       "coverage",
-      "**/*.test.{ts,tsx,js,jsx}",
-      "spikes"
+      "spikes",
+      "test-results",
+      "playwright-report",
+      "**/paraglide/**",
+      "**/src/lib/generated/**"
     ]
   },
   "formatter": {
@@ -51,5 +54,11 @@
       "semicolons": "asNeeded",
       "arrowParentheses": "asNeeded"
     }
-  }
+  },
+  "overrides": [
+    {
+      "include": ["**/tsconfig*.json", "**/*.jsonc", "**/.vscode/*.json"],
+      "json": { "parser": { "allowComments": true } }
+    }
+  ]
 }
