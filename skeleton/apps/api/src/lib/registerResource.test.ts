@@ -149,7 +149,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
     const executor = testApp.db.rawDb || testApp.db
 
     // Get the org/branch from an existing role (created by seedDev for invoice)
-    const roles = await (executor as any).query(`SELECT organization_id FROM roles LIMIT 1`)
+    const roles = await (executor as any).query('SELECT organization_id FROM roles LIMIT 1')
     const orgId = roles.rows[0]?.organization_id || 'org_test'
 
     // Update admin role to include product permissions
@@ -166,7 +166,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
     ]
 
     await (executor as any).query(
-      `UPDATE roles SET permission_ids = $1 WHERE name = $2 AND organization_id = $3`,
+      'UPDATE roles SET permission_ids = $1 WHERE name = $2 AND organization_id = $3',
       [JSON.stringify(allPerms), 'admin', orgId]
     )
 
@@ -379,7 +379,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
 
     // Query audit_log to verify entry was written
     const auditRows = await (testApp.db.rawDb as any).query(
-      `SELECT * FROM audit_log WHERE resource_type = $1 AND resource_id = $2`,
+      'SELECT * FROM audit_log WHERE resource_type = $1 AND resource_id = $2',
       ['product', productId]
     )
 

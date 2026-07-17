@@ -11,12 +11,12 @@
 import { PGlite } from '@electric-sql/pglite'
 import { drainOutbox, type RawExecutor } from '../../src/outbox'
 import { pgOutboxStore } from '../../src/stores'
-import fs from 'fs/promises'
+import fs from 'node:fs/promises'
 
 const dbPath = process.argv[2]
 const deliveryLogFile = process.argv[3]
-const maxEventCount = parseInt(process.argv[4], 10)
-const leaseMs = process.argv[5] ? parseInt(process.argv[5], 10) : undefined
+const maxEventCount = Number.parseInt(process.argv[4], 10)
+const leaseMs = process.argv[5] ? Number.parseInt(process.argv[5], 10) : undefined
 
 function createExecutor(db: PGlite): RawExecutor {
   return {

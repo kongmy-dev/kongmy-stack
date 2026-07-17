@@ -118,7 +118,7 @@ export function betterAuthProvider(db: DbInstance): SessionProvider {
         const executor = (db as any).rawDb || db
         // SQL query results are untyped from PGlite/Postgres; rows need casting per schema
         const sessionResult = await (executor as any).query(
-          `SELECT * FROM better_auth_session WHERE token = $1 AND expires_at > NOW() LIMIT 1`,
+          'SELECT * FROM better_auth_session WHERE token = $1 AND expires_at > NOW() LIMIT 1',
           [sessionToken]
         )
 
@@ -132,7 +132,7 @@ export function betterAuthProvider(db: DbInstance): SessionProvider {
         // Get the better-auth user
         // SQL query results are untyped from PGlite/Postgres; rows need casting per schema
         const userResult = await (executor as any).query(
-          `SELECT * FROM better_auth_user WHERE id = $1 LIMIT 1`,
+          'SELECT * FROM better_auth_user WHERE id = $1 LIMIT 1',
           [sessionRow.user_id]
         )
 
@@ -147,7 +147,7 @@ export function betterAuthProvider(db: DbInstance): SessionProvider {
         // This links the better-auth user to our org/roles
         // SQL query results are untyped from PGlite/Postgres; rows need casting per schema
         const authUserResult = await (executor as any).query(
-          `SELECT * FROM users WHERE email = $1 LIMIT 1`,
+          'SELECT * FROM users WHERE email = $1 LIMIT 1',
           [betterAuthUser.email]
         )
 
@@ -174,7 +174,7 @@ export function betterAuthProvider(db: DbInstance): SessionProvider {
         for (const membership of memberships) {
           // SQL query results are untyped from PGlite/Postgres; rows need casting per schema
           const roleResult = await (executor as any).query(
-            `SELECT permission_ids FROM roles WHERE role_id = $1`,
+            'SELECT permission_ids FROM roles WHERE role_id = $1',
             [membership.role_id]
           )
 

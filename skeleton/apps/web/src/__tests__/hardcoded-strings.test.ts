@@ -14,8 +14,8 @@
  */
 
 import { describe, test, expect } from 'bun:test'
-import { readdirSync, readFileSync } from 'fs'
-import { join, resolve } from 'path'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 
 const ROUTES_DIR = resolve(import.meta.dir, '..', 'routes')
 const FEATURES_DIR = resolve(import.meta.dir, '..', 'features')
@@ -79,7 +79,7 @@ function hardcodedTextNodes(file: string): string[] {
     // Match: >Text< or >Text</ patterns that aren't empty/whitespace/variables
     const textNodeMatches = line.matchAll(/>([^<{}]+)</g)
     for (const match of textNodeMatches) {
-      let text = match[1].trim()
+      const text = match[1].trim()
 
       // Skip if contains variable references {anything}
       if (text.includes('{')) continue

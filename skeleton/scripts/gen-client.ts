@@ -7,8 +7,8 @@
 
 import { createInMemoryAdapter } from '../packages/db/src/index.ts'
 import { createApp, env } from '../apps/api/src/main.ts'
-import * as fs from 'fs/promises'
-import * as path from 'path'
+import * as fs from 'node:fs/promises'
+import * as path from 'node:path'
 
 async function generateClient() {
   try {

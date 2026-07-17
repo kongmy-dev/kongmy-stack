@@ -30,7 +30,7 @@ export default defineConfig({
 
   webServer: [
     {
-      command: `bun run --cwd apps/api dev`,
+      command: 'bun run --cwd apps/api dev',
       cwd: skeletonRoot,
       url: `http://localhost:${API_PORT}/health`,
       reuseExistingServer: !process.env.CI,
@@ -39,7 +39,7 @@ export default defineConfig({
       },
     },
     {
-      command: `bun run --cwd apps/web dev`,
+      command: 'bun run --cwd apps/web dev',
       cwd: skeletonRoot,
       url: `http://localhost:${WEB_PORT}`,
       reuseExistingServer: !process.env.CI,

@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useState, useContext, useEffect } from 'react'
+import { createContext, type ReactNode, useState, useContext, useEffect } from 'react'
 import {
   setLanguageTag,
   languageTag,

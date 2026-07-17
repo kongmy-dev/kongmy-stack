@@ -20,8 +20,8 @@
 //
 // Usage: bun scripts/check-skill-refs.ts
 
-import * as fs from 'fs'
-import * as path from 'path'
+import * as fs from 'node:fs'
+import * as path from 'node:path'
 
 interface CheckResult {
   pass: boolean

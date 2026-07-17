@@ -5,9 +5,9 @@ import { PGlite } from '@electric-sql/pglite'
 import { drainOutbox, type RawExecutor } from '../src/outbox'
 import { EventOutboxDDL, EventOutboxIndexDDL, pgOutboxStore } from '../src/stores'
 import type { EventEnvelope } from '../src/envelope'
-import fs from 'fs'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -65,7 +65,7 @@ function mockEnvelope(id: string, seq: number): EventEnvelope {
  */
 const CRASH_LEASE_MS = 500
 test('crash recovery: real SIGKILL proves durability + per-event mark isolation', async () => {
-  const dbDir = await import('os').then(os => path.join(os.tmpdir(), `sigkill-test-${Date.now()}`))
+  const dbDir = await import('node:os').then(os => path.join(os.tmpdir(), `sigkill-test-${Date.now()}`))
   const dbPath = path.join(dbDir, 'crash.db')
   const deliveryLogFile = path.join(dbDir, 'deliveries.txt')
 
@@ -166,7 +166,7 @@ test('crash recovery: real SIGKILL proves durability + per-event mark isolation'
  * Verifies poison event isolation: one failing event halts progress, earlier events stay marked.
  */
 test('crash recovery: throw-based crash simulates poison event halt', async () => {
-  const dbDir = await import('os').then(os => path.join(os.tmpdir(), `throw-crash-${Date.now()}`))
+  const dbDir = await import('node:os').then(os => path.join(os.tmpdir(), `throw-crash-${Date.now()}`))
   const dbPath = path.join(dbDir, 'crash.db')
 
   if (!fs.existsSync(dbDir)) fs.mkdirSync(dbDir, { recursive: true })

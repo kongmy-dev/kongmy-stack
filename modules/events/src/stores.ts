@@ -112,7 +112,7 @@ function sqlStore(db: RawExecutor, config: SqlStoreConfig): OutboxStore {
   const { codec, orgId, branchId } = config
 
   /** `branch_id = $2 or (branch_id is null and $2 is null)` — a null branch means HQ, not "any". */
-  const scope = `org_id = $1 and (branch_id = $2 or (branch_id is null and $2 is null))`
+  const scope = 'org_id = $1 and (branch_id = $2 or (branch_id is null and $2 is null))'
 
   return {
     async append(tx: RawExecutor, events: EventEnvelope[]): Promise<void> {
@@ -321,5 +321,5 @@ export const JournalDDL = `create table if not exists event_log (
 export const JournalIndexDDL = [
   `create index if not exists idx_event_log_unpublished_org_branch
      on event_log(published, org_id, branch_id)`,
-  `create index if not exists idx_event_log_replay on event_log(org_id, branch_id, seq)`,
+  'create index if not exists idx_event_log_replay on event_log(org_id, branch_id, seq)',
 ]

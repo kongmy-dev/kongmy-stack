@@ -262,7 +262,7 @@ export const invoiceRepo = {
     }
 
     // Scope the delete too — see update(): the WHERE should not depend on a prior read for isolation.
-    await executor.query(`DELETE FROM invoices WHERE inv_id = $1 AND organization_id = $2`, [
+    await executor.query('DELETE FROM invoices WHERE inv_id = $1 AND organization_id = $2', [
       id,
       scope.org,
     ])

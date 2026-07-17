@@ -10,7 +10,7 @@
  * - GET /auth/me: expose permissions to client
  */
 
-import { OpenAPIHono } from '@hono/zod-openapi'
+import type { OpenAPIHono } from '@hono/zod-openapi'
 import { z } from 'zod'
 import { UnauthorizedError } from '@kongmy-stack/core'
 import type { AppBindings } from '../main.js'
@@ -43,7 +43,7 @@ export function registerAuth(app: OpenAPIHono<AppBindings>) {
 
       // Step 1: Look up better_auth_user by email
       const userResult = await (executor as any).query(
-        `SELECT * FROM better_auth_user WHERE email = $1 LIMIT 1`,
+        'SELECT * FROM better_auth_user WHERE email = $1 LIMIT 1',
         [email]
       )
 
@@ -55,7 +55,7 @@ export function registerAuth(app: OpenAPIHono<AppBindings>) {
 
       // Step 2: Look up better_auth_account with provider_id='credential'
       const accountResult = await (executor as any).query(
-        `SELECT * FROM better_auth_account WHERE user_id = $1 AND provider_id = $2 LIMIT 1`,
+        'SELECT * FROM better_auth_account WHERE user_id = $1 AND provider_id = $2 LIMIT 1',
         [betterAuthUser.id, 'credential']
       )
 
@@ -115,7 +115,7 @@ export function registerAuth(app: OpenAPIHono<AppBindings>) {
     const response = ctx.json({ ok: true }, 200)
     response.headers.append(
       'Set-Cookie',
-      `auth_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`
+      'auth_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict'
     )
     return response
   })

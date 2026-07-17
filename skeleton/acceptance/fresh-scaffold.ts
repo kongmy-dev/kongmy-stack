@@ -14,9 +14,9 @@
  */
 
 import { spawn } from 'bun'
-import * as fs from 'fs/promises'
-import * as path from 'path'
-import { tmpdir } from 'os'
+import * as fs from 'node:fs/promises'
+import * as path from 'node:path'
+import { tmpdir } from 'node:os'
 
 interface Step {
   name: string
@@ -31,11 +31,11 @@ async function main() {
   // The skeleton directory is the parent of acceptance/ (this script)
   const skeletonRoot = path.dirname(path.dirname(import.meta.path))
 
-  console.log(`📦 Fresh-scaffold acceptance gate`)
+  console.log('📦 Fresh-scaffold acceptance gate')
   console.log(`   Scaffolding into: ${workDir}\n`)
 
   // Step 0: Copy skeleton to temp dir (respecting .gitignore)
-  console.log(`[1/7] Copying skeleton (respecting .gitignore)...`)
+  console.log('[1/7] Copying skeleton (respecting .gitignore)...')
   try {
     const ignorePatterns = ['node_modules', '.git', '.bun', 'dist', 'build', 'coverage', '.claude']
     const copyDir = async (src: string, dest: string) => {
@@ -53,7 +53,7 @@ async function main() {
       }
     }
     await copyDir(skeletonRoot, workDir)
-    console.log(`   ✓ Copied skeleton`)
+    console.log('   ✓ Copied skeleton')
   } catch (err) {
     console.error(`   ✗ Copy failed: ${err instanceof Error ? err.message : String(err)}`)
     process.exit(1)
@@ -121,9 +121,9 @@ async function main() {
       const exitCode = await proc.exited
 
       if (exitCode === 0) {
-        console.log(`✓`)
+        console.log('✓')
       } else {
-        console.log(`✗`)
+        console.log('✗')
         // Print last 30 lines of output
         const stderr = await Bun.readableStreamToText(proc.stderr!)
         const stdout = await Bun.readableStreamToText(proc.stdout!)
@@ -134,7 +134,7 @@ async function main() {
         break
       }
     } catch (err) {
-      console.log(`✗`)
+      console.log('✗')
       console.error(`   Exception: ${err instanceof Error ? err.message : String(err)}`)
       allPass = false
       break
@@ -149,10 +149,10 @@ async function main() {
   }
 
   if (allPass) {
-    console.log(`\n✅ All acceptance gates passed`)
+    console.log('\n✅ All acceptance gates passed')
     process.exit(0)
   } else {
-    console.log(`\n❌ Acceptance gate failed`)
+    console.log('\n❌ Acceptance gate failed')
     process.exit(1)
   }
 }

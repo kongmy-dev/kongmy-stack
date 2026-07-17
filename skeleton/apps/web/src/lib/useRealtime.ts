@@ -25,7 +25,7 @@ import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { RealtimeEvent } from '@kongmy-stack/contract'
 
-export function useRealtime(enabled: boolean = true) {
+export function useRealtime(enabled = true) {
   const queryClient = useQueryClient()
   const eventSourceRef = useRef<EventSource | null>(null)
   const reconnectAttemptRef = useRef(0)
@@ -67,7 +67,7 @@ export function useRealtime(enabled: boolean = true) {
           eventSourceRef.current = null
 
           // Exponential backoff reconnect (max 30s)
-          const delayMs = Math.min(1000 * Math.pow(2, reconnectAttemptRef.current), 30000)
+          const delayMs = Math.min(1000 * 2 ** reconnectAttemptRef.current, 30000)
           reconnectAttemptRef.current++
           console.log(`Reconnecting realtime in ${delayMs}ms...`)
           setTimeout(connect, delayMs)
@@ -75,7 +75,7 @@ export function useRealtime(enabled: boolean = true) {
       } catch (err) {
         console.error('Failed to connect EventSource:', err)
         // Retry with backoff
-        const delayMs = Math.min(1000 * Math.pow(2, reconnectAttemptRef.current), 30000)
+        const delayMs = Math.min(1000 * 2 ** reconnectAttemptRef.current, 30000)
         reconnectAttemptRef.current++
         setTimeout(connect, delayMs)
       }

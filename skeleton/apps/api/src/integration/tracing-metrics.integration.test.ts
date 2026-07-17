@@ -141,7 +141,7 @@ describe('Tracing + Metrics Integration (ADR-0010)', () => {
       expect(res.status).toBe(201)
 
       const metrics = getMetrics()
-      expect(metrics.domainCounters['invoices_created_total']).toBe(1)
+      expect(metrics.domainCounters.invoices_created_total).toBe(1)
     })
 
     it('counts multiple invoice creations', async () => {
@@ -162,7 +162,7 @@ describe('Tracing + Metrics Integration (ADR-0010)', () => {
       }
 
       const metrics = getMetrics()
-      expect(metrics.domainCounters['invoices_created_total']).toBe(3)
+      expect(metrics.domainCounters.invoices_created_total).toBe(3)
     })
   })
 

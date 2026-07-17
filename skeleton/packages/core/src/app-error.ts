@@ -67,7 +67,7 @@ export class ValidationError extends AppError {
  * 401 Unauthorized — missing or invalid authentication.
  */
 export class UnauthorizedError extends AppError {
-  constructor(message: string = 'Authentication required', details?: ErrorDetails) {
+  constructor(message = 'Authentication required', details?: ErrorDetails) {
     super('UNAUTHORIZED', message, 401, details)
     this.name = 'UnauthorizedError'
   }
@@ -78,7 +78,7 @@ export class UnauthorizedError extends AppError {
  * Per ADR-0008, one enforcement point at command door via ctx.authz.assert.
  */
 export class ForbiddenError extends AppError {
-  constructor(message: string = 'Permission denied', details?: ErrorDetails) {
+  constructor(message = 'Permission denied', details?: ErrorDetails) {
     super('FORBIDDEN', message, 403, details)
     this.name = 'ForbiddenError'
   }
@@ -88,7 +88,7 @@ export class ForbiddenError extends AppError {
  * 404 Not Found — resource does not exist.
  */
 export class NotFoundError extends AppError {
-  constructor(message: string = 'Resource not found', details?: ErrorDetails) {
+  constructor(message = 'Resource not found', details?: ErrorDetails) {
     super('NOT_FOUND', message, 404, details)
     this.name = 'NotFoundError'
   }
@@ -99,7 +99,7 @@ export class NotFoundError extends AppError {
  * Examples: optimistic lock failure (If-Match), duplicate key, invalid state transition.
  */
 export class ConflictError extends AppError {
-  constructor(message: string = 'Conflict', details?: ErrorDetails) {
+  constructor(message = 'Conflict', details?: ErrorDetails) {
     super('CONFLICT', message, 409, details)
     this.name = 'ConflictError'
   }
@@ -110,7 +110,7 @@ export class ConflictError extends AppError {
  * The errorHandler sanitizes these before sending to clients.
  */
 export class InternalError extends AppError {
-  constructor(message: string = 'Internal server error', details?: ErrorDetails) {
+  constructor(message = 'Internal server error', details?: ErrorDetails) {
     super('INTERNAL_ERROR', message, 500, details)
     this.name = 'InternalError'
   }

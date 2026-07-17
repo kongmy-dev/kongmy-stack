@@ -72,7 +72,7 @@ test('encodeHlc pads correctly for large wall times', () => {
 })
 
 test('HLC.send multiple times with stalled clock maintains strict ordering', () => {
-  let fixed = 5000
+  const fixed = 5000
   const hlc = new Hlc(() => fixed)
 
   const ts1 = hlc.send()
@@ -92,7 +92,7 @@ test('HLC.send multiple times with stalled clock maintains strict ordering', () 
 })
 
 test('HLC.receive on a stalled clock advances counter', () => {
-  let wall = 1000
+  const wall = 1000
   const hlc = new Hlc(() => wall)
 
   hlc.send() // { wallMs: 1000, counter: 0 }

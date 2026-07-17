@@ -114,7 +114,7 @@ export async function createTenant(
 
   try {
     await (executor as any).query(
-      `ALTER TABLE organizations ADD CONSTRAINT organizations_name_unique UNIQUE (name)`
+      'ALTER TABLE organizations ADD CONSTRAINT organizations_name_unique UNIQUE (name)'
     )
   } catch (err) {
     // Constraint already exists or error — ignore (idempotent)
@@ -125,7 +125,7 @@ export async function createTenant(
   // ============================================================================
 
   const existing = await (executor as any).query(
-    `SELECT org_id FROM organizations WHERE name = $1 LIMIT 1`,
+    'SELECT org_id FROM organizations WHERE name = $1 LIMIT 1',
     [name]
   )
 
@@ -135,14 +135,14 @@ export async function createTenant(
 
     // Fetch branch
     const branchQuery = await (executor as any).query(
-      `SELECT branch_id FROM branches WHERE organization_id = $1 AND code = $2 LIMIT 1`,
+      'SELECT branch_id FROM branches WHERE organization_id = $1 AND code = $2 LIMIT 1',
       [orgId, branchName.toUpperCase()]
     )
     const branchId = branchQuery?.rows?.[0]?.branch_id || generateId('branch')
 
     // Fetch roles
     const rolesQuery = await (executor as any).query(
-      `SELECT role_id, name FROM roles WHERE organization_id = $1`,
+      'SELECT role_id, name FROM roles WHERE organization_id = $1',
       [orgId]
     )
     const rolesMap = new Map(rolesQuery?.rows?.map((r: any) => [r.name, r.role_id]) || [])

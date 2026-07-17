@@ -71,7 +71,7 @@ describe('Metrics (ADR-0010)', () => {
       meter.inc('invoices_created_total')
 
       const metrics = getMetrics()
-      expect(metrics.domainCounters['invoices_created_total']).toBe(2)
+      expect(metrics.domainCounters.invoices_created_total).toBe(2)
     })
 
     it('adds arbitrary values to counter', () => {
@@ -80,7 +80,7 @@ describe('Metrics (ADR-0010)', () => {
       meter.add('invoice_total_amount', 500)
 
       const metrics = getMetrics()
-      expect(metrics.domainCounters['invoice_total_amount']).toBe(1500)
+      expect(metrics.domainCounters.invoice_total_amount).toBe(1500)
     })
 
     it('supports labeled counters', () => {

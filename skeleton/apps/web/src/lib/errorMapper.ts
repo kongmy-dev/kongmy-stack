@@ -15,7 +15,7 @@
  *   - Other errors → toast (summary shown)
  */
 
-import { UseFormSetError } from 'react-hook-form'
+import type { UseFormSetError } from 'react-hook-form'
 import { ApiError } from './api'
 
 export function isValidationError(

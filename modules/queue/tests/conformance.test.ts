@@ -22,8 +22,8 @@
 import { describe, it, expect } from 'bun:test'
 import type { Queue, JobPayload } from '../src/queue.js'
 import { pgbossQueueMemory, pgbossQueueFile } from '../src/pgboss.js'
-import * as fs from 'fs'
-import * as path from 'path'
+import * as fs from 'node:fs'
+import * as path from 'node:path'
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 

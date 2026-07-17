@@ -4,11 +4,11 @@
  * enforced by dep-cruiser rule api-routes-no-db-repos).
  */
 
-import {
-  type InvoiceCreateInput,
-  type InvoiceUpdateInput,
-  type InvoiceListItem,
-  type RealtimeEvent,
+import type {
+  InvoiceCreateInput,
+  InvoiceUpdateInput,
+  InvoiceListItem,
+  RealtimeEvent,
 } from '@kongmy-stack/contract'
 import { NotFoundError, ValidationError } from '@kongmy-stack/core'
 import { invoiceRepo, generateId, type TenantScope } from '@kongmy-stack/db'

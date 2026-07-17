@@ -93,7 +93,7 @@ describe('Seam 6: Validation error → form field mapping', () => {
       formErrors[fieldName] = apiError.message
     }
 
-    expect(formErrors['customerEmail']).toBe('Customer email must be valid')
+    expect(formErrors.customerEmail).toBe('Customer email must be valid')
   })
 
   test('error details can be rich objects (for future expansion)', () => {

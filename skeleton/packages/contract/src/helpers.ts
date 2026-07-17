@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ErrorCode } from './errors.js'
+import type { ErrorCode } from './errors.js'
 
 /**
  * ADR-0004: Contract helpers (the enforcement surface)
@@ -324,7 +324,7 @@ export interface ActionContract {
  *   - MCP tool: send_invoice (ToolResult shape, summary written for LLM)
  */
 export function action(opts: ActionOptions): ActionContract {
-  const resourcePlural = opts.resource.toLowerCase() + 's'
+  const resourcePlural = `${opts.resource.toLowerCase()}s`
   const path = `/${resourcePlural}/:id/${opts.name}`
   const permId = derivePermissionId(opts.resource, opts.name)
 
