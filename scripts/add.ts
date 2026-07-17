@@ -40,6 +40,35 @@ const REPO_ROOT = process.env.KONGMY_STACK_ROOT || CWD
 const MODULES_ROOT = join(REPO_ROOT, 'modules')
 const MANIFEST_NAME = '.vendor.json'
 
+/**
+ * Splice a workspace entry into package.json's existing array, preserving the rest
+ * of the file byte-for-byte. Returns null if there is no array to splice.
+ *
+ * The consumer owns this file. `JSON.stringify(pkg, null, 2)` rewrote all of it,
+ * so vendoring imposed our JSON style on their repo and produced a whole-file diff
+ * for a one-line change. It also re-expanded a collapsed `workspaces` array into a
+ * shape skeleton's own format gate rejects — vendoring a module would have handed
+ * every consumer a red CI, on a line they never wrote.
+ */
+function insertWorkspaceEntry(source: string, entry: string): string | null {
+  const m = source.match(/("workspaces"\s*:\s*\[)([\s\S]*?)(\])/)
+  if (!m) return null
+  const [full, open, body, close] = m
+
+  if (body.includes('\n')) {
+    // Multi-line: match the indent the existing entries already use.
+    const entryIndent = body.match(/\n(\s*)\S/)?.[1] ?? '    '
+    const closeIndent = body.match(/\n(\s*)$/)?.[1] ?? ''
+    const kept = body.replace(/\s+$/, '')
+    const next = `${open}${kept},\n${entryIndent}"${entry}"\n${closeIndent}${close}`
+    return source.replace(full, () => next)
+  }
+
+  const inner = body.trim()
+  const next = `${open}${inner ? `${inner}, ` : ''}"${entry}"${close}`
+  return source.replace(full, () => next)
+}
+
 /** Provenance written into the vendored copy. Committed by the consumer; read on re-vendor. */
 interface VendorManifest {
   module: string
@@ -280,12 +309,20 @@ function main() {
 
   // ── Patch the workspace ───────────────────────────────────────────────────
   const skeletonPackageJson = join(skeletonRoot, 'package.json')
-  const pkg = JSON.parse(readFileSync(skeletonPackageJson, 'utf-8'))
+  const rawPkg = readFileSync(skeletonPackageJson, 'utf-8')
+  const pkg = JSON.parse(rawPkg)
   const workspaceEntry = `packages/${moduleName}`
   if (!pkg.workspaces?.includes(workspaceEntry)) {
-    if (!pkg.workspaces) pkg.workspaces = []
-    pkg.workspaces.push(workspaceEntry)
-    writeFileSync(skeletonPackageJson, JSON.stringify(pkg, null, 2) + '\n')
+    const patched = pkg.workspaces ? insertWorkspaceEntry(rawPkg, workspaceEntry) : null
+    if (patched) {
+      writeFileSync(skeletonPackageJson, patched)
+    } else {
+      // No workspaces array to splice into (or an exotic shape) — fall back to a
+      // whole-file rewrite. Reformatting is acceptable when there was nothing to preserve.
+      if (!pkg.workspaces) pkg.workspaces = []
+      pkg.workspaces.push(workspaceEntry)
+      writeFileSync(skeletonPackageJson, JSON.stringify(pkg, null, 2) + '\n')
+    }
     console.log(`  ✓ added workspace entry: ${workspaceEntry}`)
   } else {
     console.log(`  ✓ workspace entry already present`)

@@ -169,6 +169,25 @@ async function main() {
       summary.forEach((l) => hint(l.trim()))
     }
 
+    // --- STEP 6: the consumer's own CI, with the module in the tree ---
+    // STEP 3 runs `ci` before vendoring, so nothing here used to grade what add.ts
+    // actually produced. That blind spot was real: add.ts rewrote the consumer's
+    // package.json through JSON.stringify, re-expanding the workspaces array into a
+    // shape the format gate rejects — every vendor handed the consumer a red CI, and
+    // every gate above still passed. A module's own tests passing says nothing about
+    // whether the repo it landed in still builds.
+    section('STEP 6: bun run ci (with money module vendored)')
+
+    const ciAfterAddResult = exec('bun run ci', 'bun run ci (post-vendor)')
+    if (ciAfterAddResult.exitCode !== 0) {
+      error(`bun run ci failed after vendoring with exit code ${ciAfterAddResult.exitCode}`)
+      if (ciAfterAddResult.output) {
+        console.log(ciAfterAddResult.output)
+      }
+      return 1
+    }
+    success(`bun run ci passed with the module vendored`)
+
     // --- SUMMARY ---
     section('ACCEPTANCE TEST PASSED')
     log(`\n${colors.green}All gates passed:${colors.reset}`)
@@ -177,6 +196,7 @@ async function main() {
     log(`  ✓ bun run ci: exit:0`)
     log(`  ✓ add.ts money: exit:0`)
     log(`  ✓ money module test: exit:0`)
+    log(`  ✓ bun run ci (post-vendor): exit:0`)
     log(`\nCleanup: rm -rf "${TEMP_DIR}"`)
 
     return 0
