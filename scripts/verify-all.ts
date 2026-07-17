@@ -139,16 +139,43 @@ async function checkModulesFormat(): Promise<boolean> {
   return false;
 }
 
+/**
+ * Run the tests for this repo's own scripts/.
+ *
+ * scripts/add.ts is how every consumer receives code, and it had no tests: it lives at the repo
+ * root, outside skeleton's workspace and outside modules/, so no runner ever looked here.
+ * fresh-clone-check *executes* add.ts, which is not the same as testing it — it reproduced two
+ * workspace bugs without noticing either, because the thing downstream of it (bun) tolerated the
+ * damage and a consumer's stricter runner did not.
+ */
+async function checkRootScripts(): Promise<boolean> {
+  const proc = spawn(["bun", "test", "scripts/"], { stdout: "pipe", stderr: "pipe" });
+  const exitCode = await proc.exited;
+  // bun test reports to stderr.
+  const out = await Bun.readableStreamToText(proc.stderr!);
+
+  if (exitCode === 0) {
+    const summary = out.split("\n").find((l) => l.includes("pass")) ?? "";
+    console.log(`✓ root scripts tests${summary ? ` — ${summary.trim()}` : ""}\n`);
+    return true;
+  }
+
+  console.error("✗ root scripts tests failed");
+  console.error(out.split("\n").slice(-25).join("\n"));
+  return false;
+}
+
 async function main() {
   console.log("🔍 Discovering packages with verify scripts...\n");
 
   const modulesFormatOk = await checkModulesFormat();
+  const rootScriptsOk = await checkRootScripts();
 
   const packages = await findPackagesWithVerify();
 
   if (packages.length === 0) {
     console.log("ℹ️  No packages with verify scripts found");
-    process.exit(modulesFormatOk ? 0 : 1);
+    process.exit(modulesFormatOk && rootScriptsOk ? 0 : 1);
   }
 
   console.log(`Found ${packages.length} package(s) with verify scripts:\n`);
@@ -214,6 +241,7 @@ async function main() {
 
   console.log("-".repeat(60));
   console.log("modules format".padEnd(40) + (modulesFormatOk ? "✓ PASS" : "✗ FAIL"));
+  console.log("root scripts tests".padEnd(40) + (rootScriptsOk ? "✓ PASS" : "✗ FAIL"));
   console.log(
     `Total: ${passCount}/${results.length} passed ${passCount === results.length ? "✓" : "✗"} (${totalTime}ms)`
   );
@@ -221,6 +249,11 @@ async function main() {
 
   if (!modulesFormatOk) {
     console.error("❌ modules are not biome-clean");
+    process.exit(1);
+  }
+
+  if (!rootScriptsOk) {
+    console.error("❌ root scripts tests failed");
     process.exit(1);
   }
 
