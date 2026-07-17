@@ -15,11 +15,18 @@ default shapes, not a claim that your events belong in our table. If any of thes
 - your **append-only log is your source of truth** and a separate staging table would be a second
   copy to keep consistent
 
-— then write your own `OutboxStore` (four methods, ~40 lines) and keep the drain. That is a
-supported path, not a fork: the seam exists precisely for it, and `drainOutbox` carries the
-ADR-0014 lease so you do not reimplement the hard part. Read the invariants on `OutboxStore` in
-`src/outbox.ts` before you do — "the claim must be one atomic statement" is the one that costs money
-when missed.
+— then write your own store and keep the drain. That is a supported path, not a fork: the seam
+exists precisely for it, and `drainOutbox` carries the ADR-0014 lease so you do not reimplement the
+hard part.
+
+How much of the seam you implement depends on how your events are *written*. `drainOutbox` consumes
+`OutboxDrainStore` — three methods (`claimBatch`, `markPublished`, `releaseClaim`), ~30 lines, no
+transaction type. If your writes go through an ORM (a typed Drizzle transaction, say), implement
+that and keep your own typed append function; nothing makes you route inserts through our
+`RawExecutor`. If the shipped `RawExecutor` shape suits your write path, implement `OutboxStore`
+instead — it is `OutboxDrainStore` plus `append`, which is what the two default stores do. Read the
+invariants on `OutboxDrainStore` in `src/outbox.ts` before you do — "the claim must be one atomic
+statement" is the one that costs money when missed.
 
 What you should **not** do is take the whole module, discover a week later that the persistence
 half was never going to fit your tenancy model, and rebuild it. Decide that on day one.
@@ -52,8 +59,10 @@ half was never going to fit your tenancy model, and rebuild it. Decide that on d
 ### 5. **Outbox** (`src/outbox.ts`) — the drain algorithm and its seam
 - Transactional outbox pattern: **at-least-once delivery guarantee**
 - `drainOutbox(store, publish, opts?)` — claim, order, publish, mark, release (second half). No SQL.
-- `OutboxStore` — the persistence seam: `append`, `claimBatch`, `markPublished`, `releaseClaim`.
-  Implement it to keep your own table, columns and tenancy (ADR-0015)
+- `OutboxDrainStore` — what the drain consumes: `claimBatch`, `markPublished`, `releaseClaim`. The
+  whole of what `drainOutbox` calls, so the whole of what it asks for — no write-path type leaks in
+- `OutboxStore` — `OutboxDrainStore` plus `append`, for stores whose writes suit `RawExecutor`.
+  Implement one or the other to keep your own table, columns and tenancy (ADR-0015)
 - Concurrent drainers are safe: the claim is one atomic UPDATE holding a lease, so a second drainer
   gets an empty batch instead of re-delivering the first one's events
 
