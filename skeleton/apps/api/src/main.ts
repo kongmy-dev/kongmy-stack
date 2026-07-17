@@ -25,7 +25,13 @@ import type { DbInstance } from '@kongmy-stack/db'
 import { routes } from './routes/index.js'
 import { registerAuth } from './routes/auth.js'
 import { registerRealtime } from './routes/realtime.js'
-import { betterAuthProvider, headerMockProvider } from './lib/session.js'
+import {
+  betterAuthProvider,
+  headerMockProvider,
+  type Session,
+  type SessionProvider,
+} from './lib/session.js'
+import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import { inMemoryPublisher, type RealtimePublisher } from './lib/realtime.js'
 import { inMemoryNotifier, type Notifier } from './lib/notifier.js'
 import { cacheControlMiddleware } from './lib/cache.js'
@@ -56,7 +62,7 @@ export interface AppContext {
   requestId: string
   trace: TraceContext // W3C traceparent context per ADR-0010
   traceId: string // Shorthand for trace.traceId (backward compat)
-  session: any // Session from provider (or null if not authenticated)
+  session: Session | null // Session from provider (or null if not authenticated)
   tenant: {
     orgId: string
     branchId: string
@@ -119,7 +125,7 @@ function errorHandler(err: Error, ctx: Context<AppBindings>) {
       spanId,
     })
 
-    return ctx.json(response, status as any)
+    return ctx.json(response, status as ContentfulStatusCode)
   }
 
   // Unhandled error → 500 with code only (sanitized)
@@ -142,7 +148,7 @@ function errorHandler(err: Error, ctx: Context<AppBindings>) {
     spanId,
   })
 
-  return ctx.json(response, 500 as any)
+  return ctx.json(response, 500)
 }
 
 // ============================================================================
@@ -164,7 +170,7 @@ function errorHandler(err: Error, ctx: Context<AppBindings>) {
  * - logger is a structured instance (pino/winston/etc)
  * - tracing: W3C traceparent parsed/generated, span created
  */
-function createContextMiddleware(sessionProvider: any) {
+function createContextMiddleware(sessionProvider: SessionProvider) {
   return async function contextMiddleware(ctx: Context<AppBindings>, next: () => Promise<void>) {
     const requestId = ctx.req.header('x-request-id') || `req_${Date.now()}`
 
@@ -262,7 +268,7 @@ function createContextMiddleware(sessionProvider: any) {
 export function createApp(deps: {
   db: DbInstance
   env: typeof env
-  sessionProvider?: any
+  sessionProvider?: SessionProvider
   publisher?: RealtimePublisher
   notifier?: Notifier
 }) {
@@ -569,7 +575,7 @@ async function startServer() {
     console.log('Shutting down gracefully...')
     // Close db connections
     if ('close' in db) {
-      await (db as any).close()
+      await (db as { close(): Promise<void> }).close()
     }
     process.exit(0)
   }

@@ -11,14 +11,14 @@
  * Query-invalidation-over-payload pattern: event type drives cache invalidation.
  */
 
-import { createRoute } from '@hono/zod-openapi'
+import { createRoute, type OpenAPIHono } from '@hono/zod-openapi'
 import { z } from 'zod'
 import { streamSSE } from 'hono/streaming'
 import { UnauthorizedError } from '@kongmy-stack/core'
 import type { AppBindings } from '../main.js'
 import type { RealtimePublisher } from '../lib/realtime.js'
 
-export function registerRealtime(app: any, publisher: RealtimePublisher) {
+export function registerRealtime(app: OpenAPIHono<AppBindings>, publisher: RealtimePublisher) {
   const route = createRoute({
     method: 'get',
     path: '/realtime',
@@ -43,8 +43,8 @@ export function registerRealtime(app: any, publisher: RealtimePublisher) {
     },
   })
 
-  app.openapi(route, async (c: any) => {
-    const ctx = c.var as AppBindings['Variables']
+  app.openapi(route, async c => {
+    const ctx = c.var
 
     // Require authentication
     if (!ctx.session) {

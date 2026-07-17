@@ -39,7 +39,24 @@ const result: CheckResult = {
  * Extract description from a schema, checking multiple possible locations
  * (since .describe() creates wrappers, and different zod constructs store it differently)
  */
-function getDescription(schema: any): string | undefined {
+/**
+ * zod stores `.describe()` in `_def`, which is not on the public type surface — and stores it in
+ * different places across constructs. This introspection walks those internals deliberately, so it
+ * names their shape once rather than reaching through `any` at each hop.
+ */
+interface ZodDef {
+  description?: string
+  schema?: ZodInternals
+  shape?: Record<string, z.ZodType>
+  type?: z.ZodType
+  options?: z.ZodType[]
+}
+interface ZodInternals {
+  _def?: ZodDef
+  description?: string
+}
+
+function getDescription(schema: ZodInternals | undefined): string | undefined {
   // Direct description on _def
   if (schema?._def?.description) {
     return schema._def.description
@@ -59,7 +76,7 @@ function getDescription(schema: any): string | undefined {
  * Check if a zod schema has proper descriptions on all fields.
  * Recursively inspects nested schemas.
  */
-function checkSchemaDescriptions(schema: z.ZodType<any>, path: string): string[] {
+function checkSchemaDescriptions(schema: z.ZodType, path: string): string[] {
   const issues: string[] = []
 
   // Check for z.any() or z.unknown() anywhere in the schema
@@ -69,7 +86,7 @@ function checkSchemaDescriptions(schema: z.ZodType<any>, path: string): string[]
 
   // For object schemas, check each field
   if (schema instanceof z.ZodObject) {
-    const shape = (schema as any)?._def?.shape
+    const shape = (schema as ZodInternals)?._def?.shape
     if (shape && typeof shape === 'object') {
       for (const [fieldName, fieldSchema] of Object.entries(shape)) {
         const fieldPath = `${path}.${fieldName}`
@@ -91,7 +108,7 @@ function checkSchemaDescriptions(schema: z.ZodType<any>, path: string): string[]
 
   // For array schemas, check the element type
   if (schema instanceof z.ZodArray) {
-    const elementSchema = (schema as any)?._def?.type
+    const elementSchema = (schema as ZodInternals)?._def?.type
     if (elementSchema) {
       const nestedIssues = checkSchemaDescriptions(elementSchema, `${path}[]`)
       issues.push(...nestedIssues)
@@ -100,7 +117,7 @@ function checkSchemaDescriptions(schema: z.ZodType<any>, path: string): string[]
 
   // For union/discriminated union, check each option
   if (schema instanceof z.ZodUnion || schema instanceof z.ZodDiscriminatedUnion) {
-    const options = (schema as any)?._def?.options
+    const options = (schema as ZodInternals)?._def?.options
     if (Array.isArray(options)) {
       options.forEach((opt: z.ZodType, i: number) => {
         const nestedIssues = checkSchemaDescriptions(opt, `${path}[union${i}]`)

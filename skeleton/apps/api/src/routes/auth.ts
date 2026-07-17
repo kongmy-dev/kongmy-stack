@@ -14,6 +14,17 @@ import type { OpenAPIHono } from '@hono/zod-openapi'
 import { z } from 'zod'
 import { UnauthorizedError } from '@kongmy-stack/core'
 import type { AppBindings } from '../main.js'
+
+/**
+ * Minimal raw-SQL executor shape. Declared locally, not imported from @kongmy-stack/db:
+ * dependency-cruiser (ADR-0003) forbids routes from importing the db package — routes reach
+ * persistence through ctx, never by taking a dependency on the repo layer. Same reason this
+ * handler reads the executor off `ctx.get('db')` rather than importing an adapter.
+ */
+interface RawExecutor {
+  rawDb?: RawExecutor
+  query<Row = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: Row[] }>
+}
 import { invoiceResource } from '@kongmy-stack/contract'
 
 /**
@@ -39,31 +50,32 @@ export function registerAuth(app: OpenAPIHono<AppBindings>) {
       const body = await ctx.req.json()
       const { email, password } = signInSchema.parse(body)
 
-      const executor = (ctx.get('db') as any).rawDb || ctx.get('db')
+      // DbInstance exposes drizzle's typed `.query`, not the raw SQL one; the two don't overlap,
+      // so bridge through `unknown`. Everything downstream is typed off RawExecutor from here.
+      const db = ctx.get('db') as unknown as RawExecutor
+      const executor = db.rawDb ?? db
 
       // Step 1: Look up better_auth_user by email
-      const userResult = await (executor as any).query(
+      const userResult = await executor.query<{ id: string }>(
         'SELECT * FROM better_auth_user WHERE email = $1 LIMIT 1',
         [email]
       )
 
-      if (!userResult.rows || userResult.rows.length === 0) {
+      const betterAuthUser = userResult.rows[0]
+      if (!betterAuthUser) {
         throw new UnauthorizedError('Invalid email or password')
       }
 
-      const betterAuthUser = userResult.rows[0] as any
-
       // Step 2: Look up better_auth_account with provider_id='credential'
-      const accountResult = await (executor as any).query(
+      const accountResult = await executor.query<{ password?: string }>(
         'SELECT * FROM better_auth_account WHERE user_id = $1 AND provider_id = $2 LIMIT 1',
         [betterAuthUser.id, 'credential']
       )
 
-      if (!accountResult.rows || accountResult.rows.length === 0) {
+      const account = accountResult.rows[0]
+      if (!account) {
         throw new UnauthorizedError('Invalid email or password')
       }
-
-      const account = accountResult.rows[0] as any
 
       // Step 3: Verify password using Bun.password.verify (argon2id)
       if (!account.password) {
@@ -84,7 +96,7 @@ export function registerAuth(app: OpenAPIHono<AppBindings>) {
       const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() // 30 days
       const now = new Date().toISOString()
 
-      await (executor as any).query(
+      await executor.query(
         `INSERT INTO better_auth_session (id, expires_at, token, created_at, updated_at, user_id)
          VALUES ($1, $2, $3, $4, $5, $6)`,
         [sessionId, expiresAt, sessionToken, now, now, betterAuthUser.id]

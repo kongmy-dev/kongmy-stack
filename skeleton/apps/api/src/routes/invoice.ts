@@ -3,7 +3,7 @@
  * Custom action (send) remains hand-wired.
  */
 
-import { createRoute } from '@hono/zod-openapi'
+import { createRoute, type OpenAPIHono } from '@hono/zod-openapi'
 import { z } from 'zod'
 import { invoiceResource } from '@kongmy-stack/contract'
 import type { AppBindings } from '../main.js'
@@ -21,7 +21,7 @@ import { registerResource } from '../lib/registerResource.js'
 // CRUD Route Registration via registerResource
 // ============================================================================
 
-export function registerInvoice(app: any) {
+export function registerInvoice(app: OpenAPIHono<AppBindings>) {
   // Wire CRUD routes via registerResource
   // This handles: validation, authz.assert, audit write, realtime events
   registerResource(app, invoiceResource, {
@@ -51,8 +51,8 @@ export function registerInvoice(app: any) {
     },
   })
 
-  app.openapi(sendRoute, async (c: any) => {
-    const ctx = c.var as AppBindings['Variables']
+  app.openapi(sendRoute, async c => {
+    const ctx = c.var
     const id = c.req.param('id') || ''
     return c.json(await sendInvoice(ctx, id))
   })

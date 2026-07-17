@@ -24,11 +24,11 @@
  * - Errors: { error: { code, message, details } } + requestId
  */
 
-import { createRoute } from '@hono/zod-openapi'
+import { createRoute, type OpenAPIHono } from '@hono/zod-openapi'
 import { z } from 'zod'
 import { ValidationError } from '@kongmy-stack/core'
 import { generateId } from '@kongmy-stack/db'
-import type { ResourceContract } from '@kongmy-stack/contract'
+import type { ResourceContract, RealtimeEvent } from '@kongmy-stack/contract'
 import type { AppBindings } from '../main.js'
 
 /**
@@ -82,14 +82,17 @@ function publishMutationEvent(
   resourceId: string,
   _resourceName: string
 ) {
+  // eventType is built at runtime (`${resourceName}_created`), so TypeScript cannot prove it is
+  // in RealtimeEvent's enum. Assert the whole event as RealtimeEvent — narrower than `type as any`,
+  // which would have left every other field unchecked too.
   const event = {
     eventId: `evt_${Date.now()}_${Math.random().toString(36).substring(7)}`,
-    type: eventType as any, // Type is dynamic based on resource name
+    type: eventType,
     resourceId,
     organizationId: ctx.tenant.orgId,
     timestamp: new Date().toISOString(),
     userId: ctx.user.id,
-  }
+  } as RealtimeEvent
   ctx.publisher.publish(event)
 }
 
@@ -130,7 +133,7 @@ function routeDocs(route: {
  * - Errors: via ONE errorHandler (main.ts)
  */
 export function registerResource(
-  app: any,
+  app: OpenAPIHono<AppBindings>,
   contract: ResourceContract,
   handlers: ResourceServiceHandlers
 ) {
@@ -179,8 +182,8 @@ export function registerResource(
     },
   })
 
-  app.openapi(listRoute, async (c: any) => {
-    const ctx = c.var as AppBindings['Variables']
+  app.openapi(listRoute, async c => {
+    const ctx = c.var
     ctx.authz.assert(contract.permissions.read)
     const query = c.req.valid('query')
     return c.json(await handlers.list(ctx, query))
@@ -211,8 +214,8 @@ export function registerResource(
     },
   })
 
-  app.openapi(getRoute, async (c: any) => {
-    const ctx = c.var as AppBindings['Variables']
+  app.openapi(getRoute, async c => {
+    const ctx = c.var
     ctx.authz.assert(contract.permissions.read)
     const id = c.req.param('id') || ''
     return c.json(await handlers.get(ctx, id))
@@ -247,8 +250,8 @@ export function registerResource(
     },
   })
 
-  app.openapi(createResourceRoute, async (c: any) => {
-    const ctx = c.var as AppBindings['Variables']
+  app.openapi(createResourceRoute, async c => {
+    const ctx = c.var
     ctx.authz.assert(contract.permissions.create)
 
     const body = await c.req.json()
@@ -266,7 +269,7 @@ export function registerResource(
     const result = await handlers.create(ctx, parseResult.data)
 
     // Write audit and publish event for create
-    const resourceId = (result as any).id
+    const resourceId = (result as { id?: string }).id
     if (resourceId) {
       await writeAudit(ctx, contract.permissions.create, resourceId, resourceName)
       publishMutationEvent(ctx, `${resourceName}_created`, resourceId, resourceName)
@@ -307,8 +310,8 @@ export function registerResource(
     },
   })
 
-  app.openapi(updateRoute, async (c: any) => {
-    const ctx = c.var as AppBindings['Variables']
+  app.openapi(updateRoute, async c => {
+    const ctx = c.var
     ctx.authz.assert(contract.permissions.update)
 
     const id = c.req.param('id') || ''
@@ -358,8 +361,8 @@ export function registerResource(
     },
   })
 
-  app.openapi(deleteRoute, async (c: any) => {
-    const ctx = c.var as AppBindings['Variables']
+  app.openapi(deleteRoute, async c => {
+    const ctx = c.var
     ctx.authz.assert(contract.permissions.delete)
 
     const id = c.req.param('id') || ''
