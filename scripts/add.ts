@@ -50,7 +50,7 @@ const MANIFEST_NAME = '.vendor.json'
  * shape skeleton's own format gate rejects — vendoring a module would have handed
  * every consumer a red CI, on a line they never wrote.
  */
-function insertWorkspaceEntry(source: string, entry: string): string | null {
+export function insertWorkspaceEntry(source: string, entry: string): string | null {
   const m = source.match(/("workspaces"\s*:\s*\[)([\s\S]*?)(\])/)
   if (!m) return null
   const [full, open, body, close] = m
@@ -67,6 +67,30 @@ function insertWorkspaceEntry(source: string, entry: string): string | null {
   const inner = body.trim()
   const next = `${open}${inner ? `${inner}, ` : ''}"${entry}"${close}`
   return source.replace(full, () => next)
+}
+
+/**
+ * Does a pattern already declared in the consumer's `workspaces` cover `packages/<module>`?
+ *
+ * This was `workspaces.includes(entry)` — exact-string. A manifest declaring the near-universal
+ * `packages/*` already covers the module, but did not match, so vendoring appended a redundant
+ * literal beside the glob. Bun tolerates the duplicate, which is exactly why it survived: skeleton's
+ * own manifest is `["packages/*", "apps/*"]`, so every gate here reproduced the bug and stayed
+ * green. A consumer's runner is under no obligation to be as forgiving — the first one to enumerate
+ * its workspaces from these patterns rejected `packages/agentic` and lost its whole CI to it.
+ *
+ * We are editing a file the consumer owns. The bar is: write nothing unless it is needed.
+ */
+export function coveredByWorkspaces(patterns: string[], entry: string): boolean {
+  return patterns.some(p => {
+    if (p === entry) return true
+    if (p.endsWith('/**')) return entry.startsWith(p.slice(0, -2))
+    if (p.endsWith('/*')) {
+      const prefix = p.slice(0, -1) // "packages/*" → "packages/"
+      return entry.startsWith(prefix) && !entry.slice(prefix.length).includes('/')
+    }
+    return false
+  })
 }
 
 /** Provenance written into the vendored copy. Committed by the consumer; read on re-vendor. */
@@ -312,7 +336,11 @@ function main() {
   const rawPkg = readFileSync(skeletonPackageJson, 'utf-8')
   const pkg = JSON.parse(rawPkg)
   const workspaceEntry = `packages/${moduleName}`
-  if (!pkg.workspaces?.includes(workspaceEntry)) {
+  const patterns: string[] = Array.isArray(pkg.workspaces) ? pkg.workspaces : []
+
+  if (coveredByWorkspaces(patterns, workspaceEntry)) {
+    console.log(`  ✓ workspaces already cover ${workspaceEntry} — package.json untouched`)
+  } else {
     const patched = pkg.workspaces ? insertWorkspaceEntry(rawPkg, workspaceEntry) : null
     if (patched) {
       writeFileSync(skeletonPackageJson, patched)
@@ -324,8 +352,6 @@ function main() {
       writeFileSync(skeletonPackageJson, JSON.stringify(pkg, null, 2) + '\n')
     }
     console.log(`  ✓ added workspace entry: ${workspaceEntry}`)
-  } else {
-    console.log(`  ✓ workspace entry already present`)
   }
 
   console.log(`\n✅ ${moduleName} vendored from ${sourceSha.slice(0, 8)}`)
@@ -336,4 +362,5 @@ function main() {
   console.log(`\nCommit ${workspaceEntry}/${MANIFEST_NAME} — it is what makes the next pull safe.`)
 }
 
-main()
+// Guarded so the pure helpers above can be imported and tested without vendoring anything.
+if (import.meta.main) main()

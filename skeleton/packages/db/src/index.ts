@@ -38,6 +38,7 @@ export {
   getCurrentSequenceValue,
   formatDocumentNumber,
   getCurrentTimestamp,
+  getRawExecutor,
   type RawExecutor,
 } from './helpers'
 

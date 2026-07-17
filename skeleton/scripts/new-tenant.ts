@@ -19,7 +19,7 @@
  * Output: { organizationId, organizationName, branchId, roles, created: true|false }
  */
 
-import type { DbInstance } from '@kongmy-stack/db'
+import { getRawExecutor, type DbInstance } from '@kongmy-stack/db'
 
 const generateId = (prefix: string) => `${prefix}_${crypto.randomUUID().slice(0, 8)}`
 const now = new Date().toISOString()
@@ -94,7 +94,7 @@ export async function createTenant(
   db: DbInstance,
   config: TenantConfig
 ): Promise<TenantCreateResult> {
-  const executor = db.rawDb || db
+  const executor = getRawExecutor(db)
   const { name, branchName = 'Main' } = config
   const permissions = config.permissions || {
     read: 'invoice:read',
@@ -113,7 +113,7 @@ export async function createTenant(
   // ============================================================================
 
   try {
-    await (executor as any).query(
+    await executor.query(
       'ALTER TABLE organizations ADD CONSTRAINT organizations_name_unique UNIQUE (name)'
     )
   } catch {
@@ -124,28 +124,29 @@ export async function createTenant(
   // Look up existing org by name (idempotency key)
   // ============================================================================
 
-  const existing = await (executor as any).query(
+  const existing = await executor.query<{ org_id: string }>(
     'SELECT org_id FROM organizations WHERE name = $1 LIMIT 1',
     [name]
   )
 
-  if (existing?.rows && existing.rows.length > 0) {
+  const existingOrg = existing.rows[0]
+  if (existingOrg) {
     // Organization already exists — return its IDs with created: false
-    const orgId = existing.rows[0].org_id
+    const orgId = existingOrg.org_id
 
     // Fetch branch
-    const branchQuery = await (executor as any).query(
+    const branchQuery = await executor.query(
       'SELECT branch_id FROM branches WHERE organization_id = $1 AND code = $2 LIMIT 1',
       [orgId, branchName.toUpperCase()]
     )
     const branchId = branchQuery?.rows?.[0]?.branch_id || generateId('branch')
 
     // Fetch roles
-    const rolesQuery = await (executor as any).query(
+    const rolesQuery = await executor.query(
       'SELECT role_id, name FROM roles WHERE organization_id = $1',
       [orgId]
     )
-    const rolesMap = new Map(rolesQuery?.rows?.map((r: any) => [r.name, r.role_id]) || [])
+    const rolesMap = new Map(rolesQuery.rows.map(r => [r.name, r.role_id]))
 
     return {
       organizationId: orgId,
@@ -168,14 +169,14 @@ export async function createTenant(
   const branchId = generateId('branch')
 
   // Insert org
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO organizations (org_id, name, created_at, updated_at)
      VALUES ($1, $2, $3, $4)`,
     [orgId, name, now, now]
   )
 
   // Insert branch
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO branches (branch_id, organization_id, name, code, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6)`,
     [branchId, orgId, branchName, branchName.toUpperCase(), now, now]
@@ -183,7 +184,7 @@ export async function createTenant(
 
   // Admin role: all permissions
   const adminRoleId = generateId('role')
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO roles (role_id, organization_id, name, description, permission_ids, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7)`,
     [
@@ -200,7 +201,7 @@ export async function createTenant(
   // User role: all permissions except delete
   const userRoleId = generateId('role')
   const userPermissions = ALL_PERMISSIONS.filter(p => p !== permissions.delete)
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO roles (role_id, organization_id, name, description, permission_ids, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7)`,
     [

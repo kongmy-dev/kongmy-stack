@@ -15,7 +15,27 @@ import { ulid } from 'ulid'
  */
 export interface RawExecutor {
   exec(sql: string): Promise<unknown>
-  query(sql: string, params?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>
+  /**
+   * Row is the caller's claim about what the SELECT returns — the driver cannot know it.
+   * Naming it at the call site beats casting the Record afterwards, which TypeScript
+   * rejects outright for non-overlapping shapes and which `as any` was papering over.
+   */
+  query<Row = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: Row[] }>
+}
+
+/**
+ * Extract the raw executor from a drizzle db instance (or accept one directly).
+ *
+ * Takes `unknown` rather than DbInstance so it can live here beside RawExecutor
+ * without helpers importing an adapter. Callers holding a typed db lose nothing:
+ * the return is a RawExecutor either way.
+ */
+export function getRawExecutor(db: unknown): RawExecutor {
+  const candidate = (db as { rawDb?: RawExecutor } | null)?.rawDb ?? db
+  if (!candidate || typeof (candidate as RawExecutor).query !== 'function') {
+    throw new Error('Database instance does not have rawDb or query method')
+  }
+  return candidate as RawExecutor
 }
 
 /**

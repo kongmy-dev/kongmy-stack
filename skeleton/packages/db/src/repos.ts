@@ -16,7 +16,7 @@
 
 import type { TenantScope } from './with-scope'
 import { assertEntityInScope } from './with-scope'
-import { generateId, getCurrentTimestamp, type RawExecutor } from './helpers'
+import { generateId, getCurrentTimestamp, getRawExecutor, type RawExecutor } from './helpers'
 import type { DbInstance } from './adapters/in-memory'
 
 export interface Invoice {
@@ -41,17 +41,6 @@ export interface InvoiceInput {
   dueDate: string
   amount: number
   status?: string
-}
-
-/**
- * Extract raw executor from drizzle db instance.
- */
-function getRawExecutor(db: DbInstance & { rawDb?: RawExecutor }): RawExecutor {
-  const executor = db.rawDb || db
-  if (!executor || typeof executor.query !== 'function') {
-    throw new Error('Database instance does not have rawDb or query method')
-  }
-  return executor as RawExecutor
 }
 
 /**

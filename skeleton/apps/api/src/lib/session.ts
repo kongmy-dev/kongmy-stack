@@ -10,7 +10,33 @@
  */
 
 import type { Context } from 'hono'
-import type { DbInstance } from '@kongmy-stack/db'
+import { getRawExecutor, type DbInstance } from '@kongmy-stack/db'
+
+/**
+ * Row shapes for the raw auth lookups below. RawExecutor hands back
+ * Record<string, unknown>, so the columns each query selects are named once here
+ * rather than re-asserted as `any` at every access.
+ */
+interface SessionRow {
+  user_id: string
+}
+interface BetterAuthUserRow {
+  email: string
+}
+interface AuthUserRow {
+  user_id: string
+  organization_id: string
+}
+interface MembershipRow {
+  membership_id: string
+  role_id: string
+}
+interface RolePermissionsRow {
+  permission_ids?: string[] | null
+}
+interface RoleNameRow {
+  name: string
+}
 
 export interface Session {
   userId: string
@@ -113,90 +139,76 @@ export function betterAuthProvider(db: DbInstance): SessionProvider {
 
         const sessionToken = sessionMatch[1]
 
-        // Look up session in database
-        // rawDb is optional on DbInstance; both drizzle and raw executor have query method
-        const executor = (db as any).rawDb || db
-        // SQL query results are untyped from PGlite/Postgres; rows need casting per schema
-        const sessionResult = await (executor as any).query(
+        // Look up session in database. rawDb is optional on DbInstance; both drizzle
+        // and the raw executor expose query().
+        const executor = getRawExecutor(db)
+        const sessionResult = await executor.query<SessionRow>(
           'SELECT * FROM better_auth_session WHERE token = $1 AND expires_at > NOW() LIMIT 1',
           [sessionToken]
         )
 
-        if (!sessionResult.rows || sessionResult.rows.length === 0) {
+        const sessionRow = sessionResult.rows[0]
+        if (!sessionRow) {
           return null
         }
 
-        // Raw query row is untyped; contains user_id and session token fields
-        const sessionRow = sessionResult.rows[0] as any
-
         // Get the better-auth user
-        // SQL query results are untyped from PGlite/Postgres; rows need casting per schema
-        const userResult = await (executor as any).query(
+        const userResult = await executor.query<BetterAuthUserRow>(
           'SELECT * FROM better_auth_user WHERE id = $1 LIMIT 1',
           [sessionRow.user_id]
         )
 
-        if (!userResult.rows || userResult.rows.length === 0) {
+        const betterAuthUser = userResult.rows[0]
+        if (!betterAuthUser) {
           return null
         }
 
-        // Raw query row is untyped; contains id and email fields from better_auth_user
-        const betterAuthUser = userResult.rows[0] as any
-
-        // Find our authorization user record by email
-        // This links the better-auth user to our org/roles
-        // SQL query results are untyped from PGlite/Postgres; rows need casting per schema
-        const authUserResult = await (executor as any).query(
+        // Find our authorization user record by email.
+        // This links the better-auth user to our org/roles.
+        const authUserResult = await executor.query<AuthUserRow>(
           'SELECT * FROM users WHERE email = $1 LIMIT 1',
           [betterAuthUser.email]
         )
 
-        if (!authUserResult.rows || authUserResult.rows.length === 0) {
-          // No authorization user record found; user is authenticated but not provisioned
+        const authUser = authUserResult.rows[0]
+        if (!authUser) {
+          // Authenticated but not provisioned in our authorization tables.
           return null
         }
 
-        // Raw query row is untyped; contains user_id and organization_id from users table
-        const authUser = authUserResult.rows[0] as any
-
         // Load memberships for this user in their org
-        // SQL query results are untyped from PGlite/Postgres; rows need casting per schema
-        const membershipResult = await (executor as any).query(
+        const membershipResult = await executor.query<MembershipRow>(
           `SELECT membership_id, role_id FROM memberships
            WHERE user_id = $1 AND organization_id = $2`,
           [authUser.user_id, authUser.organization_id]
         )
 
-        const memberships = membershipResult.rows || []
+        const memberships = membershipResult.rows
 
         // Load all roles and collect permissions
         const permissions = new Set<string>()
         for (const membership of memberships) {
-          // SQL query results are untyped from PGlite/Postgres; rows need casting per schema
-          const roleResult = await (executor as any).query(
+          const roleResult = await executor.query<RolePermissionsRow>(
             'SELECT permission_ids FROM roles WHERE role_id = $1',
             [membership.role_id]
           )
 
-          if (roleResult.rows && roleResult.rows.length > 0) {
-            // Raw query row is untyped; permission_ids is JSONB and needs casting
-            const role = roleResult.rows[0] as { permission_ids?: string[] | null }
-            for (const perm of role.permission_ids ?? []) {
-              permissions.add(perm)
-            }
+          // permission_ids is JSONB
+          const role = roleResult.rows[0]
+          for (const perm of role?.permission_ids ?? []) {
+            permissions.add(perm)
           }
         }
 
         // Extract role names from memberships
-        // SQL query results are untyped from PGlite/Postgres; rows need casting per schema
-        const roleResult = await (executor as any).query(
+        const roleResult = await executor.query<RoleNameRow>(
           `SELECT DISTINCT r.name FROM roles r
            JOIN memberships m ON r.role_id = m.role_id
            WHERE m.user_id = $1 AND m.organization_id = $2`,
           [authUser.user_id, authUser.organization_id]
         )
 
-        const roles = (roleResult.rows || []).map((r: any) => r.name)
+        const roles = roleResult.rows.map(r => r.name)
 
         return {
           userId: authUser.user_id,

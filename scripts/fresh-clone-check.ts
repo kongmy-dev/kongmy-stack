@@ -14,7 +14,7 @@
  * Exit code 1 = any step failed
  */
 
-import { existsSync, rmSync, readdirSync } from 'fs'
+import { existsSync, rmSync, readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { execSync } from 'child_process'
 import os from 'os'
@@ -129,6 +129,11 @@ async function main() {
     // --ref HEAD is deliberate, not a workaround for the dirty-source refusal. A vendor pull ships
     // a commit, so this step proves what a consumer would actually receive — which means anything
     // uncommitted in modules/ is not under test here. Commit first, then run acceptance.
+    // The consumer owns package.json. `workspaces` here is ["packages/*", "apps/*"], which already
+    // covers packages/money, so a correct vendor writes nothing to this file at all.
+    const consumerPkgPath = join(TEMP_SKELETON, 'package.json')
+    const pkgBefore = readFileSync(consumerPkgPath, 'utf-8')
+
     const addCmd = `bun "${join(REPO_ROOT, 'scripts/add.ts')}" money --ref HEAD --into "${TEMP_SKELETON}"`
     const addResult = exec(addCmd, 'bun add.ts money --ref HEAD', { KONGMY_STACK_ROOT: REPO_ROOT })
     if (addResult.exitCode !== 0) {
@@ -142,6 +147,21 @@ async function main() {
     if (addResult.output) {
       console.log(addResult.output)
     }
+
+    // This step has always reproduced the workspace bugs and never once asserted on them: `ci`
+    // below cannot see a redundant entry, because bun tolerates it. It took a consumer whose runner
+    // enumerates workspaces from these globs — and which hard-fails on a non-glob entry — to find
+    // that add.ts had been appending a literal `packages/money` beside `packages/*` all along.
+    // Diff the file the tool had no business editing.
+    const pkgAfter = readFileSync(consumerPkgPath, 'utf-8')
+    if (pkgAfter !== pkgBefore) {
+      error(`add.ts modified the consumer's package.json, which already covered packages/money`)
+      hint(`  before: ${pkgBefore.match(/"workspaces".*/)?.[0] ?? '(no workspaces line)'}`)
+      hint(`  after:  ${pkgAfter.match(/"workspaces".*/)?.[0] ?? '(no workspaces line)'}`)
+      hint(`  A glob that already matches packages/<module> means there is nothing to add.`)
+      return 1
+    }
+    success(`consumer package.json untouched (packages/* already covers it)`)
 
     // --- STEP 5: Reinstall and test module ---
     section('STEP 5: bun install (with money module) + test money module')

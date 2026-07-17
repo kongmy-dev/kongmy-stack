@@ -16,7 +16,17 @@
  */
 
 // Note: DbInstance type from @kongmy-stack/db not imported due to type-check scope
-// This file is only loaded at runtime via dynamic import
+// This file is only loaded at runtime via dynamic import. The executor shape is therefore
+// declared structurally here rather than imported — same reason, kept deliberately narrow
+// to what this script actually calls.
+
+interface RawExecutor {
+  query(sql: string, params?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>
+}
+
+interface SeedDb {
+  rawDb?: RawExecutor
+}
 
 const generateId = (prefix: string) => `${prefix}_${crypto.randomUUID().slice(0, 8)}`
 const now = new Date().toISOString()
@@ -27,7 +37,7 @@ const now = new Date().toISOString()
  * Permissions passed as parameter to avoid import resolution issues.
  */
 export async function seedDev(
-  db: any,
+  db: SeedDb,
   permissions?: {
     read: string
     create: string
@@ -59,7 +69,7 @@ export async function seedDev(
     perms.send,
   ]
 
-  const executor = db.rawDb || db
+  const executor: RawExecutor = db.rawDb ?? (db as unknown as RawExecutor)
 
   // ============================================================================
   // Organization & Branch
@@ -68,14 +78,14 @@ export async function seedDev(
   const orgId = generateId('org')
   const branchId = generateId('branch')
 
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO organizations (org_id, name, created_at, updated_at)
      VALUES ($1, $2, $3, $4)
      ON CONFLICT DO NOTHING`,
     [orgId, 'Dev Org', now, now]
   )
 
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO branches (branch_id, organization_id, name, code, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT DO NOTHING`,
@@ -88,7 +98,7 @@ export async function seedDev(
 
   // Admin role: all permissions
   const adminRoleId = generateId('role')
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO roles (role_id, organization_id, name, description, permission_ids, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT DO NOTHING`,
@@ -106,7 +116,7 @@ export async function seedDev(
   // Clerk role: all permissions except delete
   const clerkRoleId = generateId('role')
   const clerkPermissions = ALL_INVOICE_PERMISSIONS.filter(p => p !== perms.delete)
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO roles (role_id, organization_id, name, description, permission_ids, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT DO NOTHING`,
@@ -141,14 +151,14 @@ export async function seedDev(
   const adminBetterAuthUserId = generateId('user')
   const adminUserId = generateId('user')
 
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO better_auth_user (id, email, email_verified, name, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT DO NOTHING`,
     [adminBetterAuthUserId, 'admin@dev.local', true, 'Admin User', now, now]
   )
 
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO better_auth_account (id, user_id, account_id, provider_id, password, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT DO NOTHING`,
@@ -163,7 +173,7 @@ export async function seedDev(
     ]
   )
 
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO users (user_id, organization_id, email, display_name, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT DO NOTHING`,
@@ -174,14 +184,14 @@ export async function seedDev(
   const clerkBetterAuthUserId = generateId('user')
   const clerkUserId = generateId('user')
 
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO better_auth_user (id, email, email_verified, name, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT DO NOTHING`,
     [clerkBetterAuthUserId, 'clerk@dev.local', true, 'Clerk User', now, now]
   )
 
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO better_auth_account (id, user_id, account_id, provider_id, password, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT DO NOTHING`,
@@ -196,7 +206,7 @@ export async function seedDev(
     ]
   )
 
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO users (user_id, organization_id, email, display_name, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT DO NOTHING`,
@@ -207,14 +217,14 @@ export async function seedDev(
   // Memberships
   // ============================================================================
 
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO memberships (membership_id, organization_id, branch_id, user_id, role_id, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT DO NOTHING`,
     [generateId('mem'), orgId, branchId, adminUserId, adminRoleId, now, now]
   )
 
-  await (executor as any).query(
+  await executor.query(
     `INSERT INTO memberships (membership_id, organization_id, branch_id, user_id, role_id, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT DO NOTHING`,
