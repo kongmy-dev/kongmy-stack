@@ -14,7 +14,7 @@
   "scripts": {
     "build": "tsc",
     "test": "bun test",
-    "verify": "bun test",
+    "verify": "bun run typecheck && bun test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

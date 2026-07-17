@@ -2,7 +2,13 @@
 
 import { test, expect, describe, beforeEach, afterEach } from 'bun:test'
 import { PGlite } from '@electric-sql/pglite'
-import { drainOutbox, type ClaimTicket, type OutboxStore, type RawExecutor } from '../src/outbox'
+import {
+  drainOutbox,
+  type ClaimTicket,
+  type OutboxDrainStore,
+  type OutboxStore,
+  type RawExecutor,
+} from '../src/outbox'
 import {
   EventOutboxDDL,
   EventOutboxIndexDDL,
@@ -557,6 +563,38 @@ describe('the OutboxStore seam', () => {
     expect(count).toBe(2)
     expect(published.map(e => e.id)).toEqual(['ev-1', 'ev-2']) // drain sorted, store did not
     expect([...store.rows.values()].every(r => r.published)).toBe(true)
+  })
+
+  test('a store implementing only the drain half needs no RawExecutor', async () => {
+    // The shape the first ORM-backed consumer actually wanted. Their writes go through a typed
+    // Drizzle transaction, so satisfying `append(tx: RawExecutor, …)` meant casting it through an
+    // interface the drain never calls — giving up typing on their most important table to please a
+    // method that is never invoked. This asserts the seam no longer asks: the store below has no
+    // append, names no transaction type, and drains.
+    //
+    // The assertion is at runtime, not in the types: `drainOnly` has no `append` property at all,
+    // so a drain that reached for one TypeErrors here rather than failing a typecheck. That is on
+    // purpose — modules/*/tsconfig.json excludes tests/, so tsc never reads this file.
+    const rows = [mockEnvelope('ev-2', 'test', 2), mockEnvelope('ev-1', 'test', 1)]
+    const published = new Set<string>()
+
+    const drainOnly: OutboxDrainStore = {
+      async claimBatch() {
+        return rows.filter(r => !published.has(r.id))
+      },
+      async markPublished(id) {
+        published.add(id)
+      },
+      async releaseClaim() {},
+    }
+
+    const delivered: string[] = []
+    const count = await drainOutbox(drainOnly, async e => {
+      delivered.push(e.id)
+    })
+
+    expect(count).toBe(2)
+    expect(delivered).toEqual(['ev-1', 'ev-2']) // drain still sorts by seq
   })
 
   test('poison isolation and claim release hold for a foreign store too', async () => {

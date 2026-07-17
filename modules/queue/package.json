@@ -14,7 +14,7 @@
   "scripts": {
     "build": "tsc",
     "test": "bun test --timeout 240000",
-    "verify": "bun run test && bun run test:restart",
+    "verify": "bun run typecheck && bun run test && bun run test:restart",
     "typecheck": "tsc --noEmit",
     "test:restart": "bun tests/restart/run.ts"
   },

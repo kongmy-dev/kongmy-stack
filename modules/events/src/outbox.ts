@@ -46,34 +46,59 @@ export interface ClaimTicket {
  * whose events live behind row-level security, or in `uuid`/`jsonb` columns, or in a Drizzle
  * transaction, writes their own store instead of forking the drain.
  *
+ * These three methods are the whole of what the drain calls, which is why they are the whole of
+ * what it asks for. Implement this and nothing else to be drainable — in particular, no
+ * `RawExecutor`: how events get *written* is not the drain's business, and demanding it here forced
+ * the first ORM-backed consumer to cast a Drizzle transaction through an interface the drain never
+ * invokes. See `OutboxStore` for the write half.
+ *
  * **A custom store must hold these invariants — the drain cannot enforce them for you:**
  *
  * 1. `claimBatch` is ONE atomic statement. Splitting it into select-then-claim re-opens the
  *    double-delivery window: N concurrent drainers × N pending events = N² deliveries (ADR-0014).
  * 2. `claimBatch` returns only events that are unpublished AND (unclaimed OR whose lease expired
- *    at/before `ticket.now`), and writes `ticket.drainerId` + `ticket.leaseExpiresAt` onto them.
+ *    strictly before `ticket.now`), and writes `ticket.drainerId` + `ticket.leaseExpiresAt` onto
+ *    them. A lease is live up to and including its expiry instant — erring towards holding it a
+ *    moment longer, because reclaiming early is what double-delivers.
  * 3. `claimBatch` need not return rows in order — the drain sorts by `seq` before publishing.
- * 4. `releaseClaim` matches on `drainerId` AND `leaseExpiresAt` together, so a drainer whose lease
- *    already expired cannot yank a live claim out from under its successor.
+ * 4. `releaseClaim` matches on `drainerId` AND `leaseExpiresAt` together. `drainerId` alone is not
+ *    enough and the difference is not theoretical: it defaults to one const per *process*, so two
+ *    concurrent drains in one process share an id and are told apart only by their lease. Matching
+ *    on the id alone means the first to fail frees the other's live batch mid-publish, and the next
+ *    drain double-delivers it.
  * 5. `markPublished` commits on its own, outside any transaction spanning `publish()`.
  *
  * Whatever scoping a store applies (an org/branch predicate, an RLS GUC, a scoped transaction) is
  * the store's business and invisible to the drain.
  */
-export interface OutboxStore {
-  /**
-   * Append sealed events within the caller's transaction (first half of the transactional outbox).
-   *
-   * Lives on the store rather than beside the drain because append and claim must agree on the
-   * payload encoding: a store that writes `jsonb` has to read `jsonb` back.
-   */
-  append(tx: RawExecutor, events: EventEnvelope[]): Promise<void>
+export interface OutboxDrainStore {
   /** Atomically claim this drainer's batch. See invariants 1–3 above. */
   claimBatch(ticket: ClaimTicket): Promise<EventEnvelope[]>
-  /** Mark one event delivered. Must commit independently of `publish()`. */
+  /** Mark one event delivered. Must commit independently of `publish()`. See invariant 5. */
   markPublished(id: string): Promise<void>
   /** Release claims this ticket still holds on unpublished events. See invariant 4. */
   releaseClaim(ticket: ClaimTicket): Promise<void>
+}
+
+/**
+ * Both halves of the transactional outbox: the drain's three methods, plus the append that writes
+ * events inside the caller's transaction.
+ *
+ * The halves are packaged together because `append` and `claimBatch` must agree on the payload
+ * encoding — a store that writes `jsonb` has to read `jsonb` back. That cohesion is real, but it
+ * belongs to the *store*, not to the drain: `drainOutbox` takes an `OutboxDrainStore` and never
+ * calls `append`.
+ *
+ * So implement this when the shipped `RawExecutor` shape suits your write path — as
+ * `pgOutboxStore` and `journalStore` do. If your writes go through an ORM, don't contort them to
+ * fit: keep your own typed append function and implement only `OutboxDrainStore`. Nothing is lost,
+ * because the encoding cohesion is between your append and your claim, and both are yours.
+ */
+export interface OutboxStore extends OutboxDrainStore {
+  /**
+   * Append sealed events within the caller's transaction (first half of the transactional outbox).
+   */
+  append(tx: RawExecutor, events: EventEnvelope[]): Promise<void>
 }
 
 /** Written to `claimed_by`. Diagnostic only — exclusion comes from the row lock, not this value. */
@@ -127,7 +152,7 @@ export interface DrainOptions {
  * Draining from a dedicated worker is still the shape to prefer: draining per-request puts the
  * publish latency (and any broker/HTTP call it makes) inside the request that triggered it.
  *
- * @param store - Where the events live; see OutboxStore
+ * @param store - Where the events live; see OutboxDrainStore for the three methods this needs
  * @param publish - Async callback to publish one event (e.g. bus.publish or send to broker)
  * @param opts - Lease tuning; see DrainOptions
  * @returns Number of events successfully published and marked (0 if another drainer holds the lease)
@@ -139,7 +164,7 @@ export interface DrainOptions {
  * console.log(`published ${count} events`)
  */
 export async function drainOutbox(
-  store: OutboxStore,
+  store: OutboxDrainStore,
   publish: (e: EventEnvelope) => Promise<void>,
   opts: DrainOptions = {}
 ): Promise<number> {
