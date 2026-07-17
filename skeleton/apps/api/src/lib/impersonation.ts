@@ -19,7 +19,7 @@
 
 import { ForbiddenError } from '@kongmy-stack/core'
 import type { AppBindings } from '../main.js'
-import { generateId } from '@kongmy-stack/db'
+import { generateId, getRawExecutor } from '@kongmy-stack/db'
 
 export type ImpersonationContext = AppBindings['Variables'] & {
   impersonatedBy: {
@@ -48,12 +48,9 @@ export async function impersonate(
 
   // Write audit BEFORE switching identity (ADR-0010)
   const auditId = generateId('audit')
-  const rawDb = (
-    ctx.db as { rawDb?: { query: (sql: string, params: unknown[]) => Promise<unknown> } }
-  ).rawDb
-  if (!rawDb) throw new Error('impersonation audit write requires rawDb executor')
+  const rawDb = getRawExecutor(ctx.db)
 
-  await (rawDb as any).query(
+  await rawDb.query(
     `INSERT INTO audit_log (audit_id, organization_id, user_id, action, resource_type, resource_id, autonomy_level, created_at, details)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
     [

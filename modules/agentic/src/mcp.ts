@@ -49,28 +49,30 @@ export function createMcpHandler(
         return jsonRpcError(null, -32700, 'Parse error: expected JSON')
       }
 
-      let jsonRpcReq: any
+      // Untrusted wire input: `unknown` until the checks below have run. Typing it
+      // JsonRpcRequest up front would assert the very shape this block is here to verify.
+      let parsed: unknown
       try {
-        jsonRpcReq = await httpReq.json()
+        parsed = await httpReq.json()
       } catch {
         return jsonRpcError(null, -32700, 'Parse error: invalid JSON')
       }
 
+      const candidate = (parsed ?? {}) as Partial<JsonRpcRequest>
+
       // Validate JSON-RPC 2.0 structure
-      if (!jsonRpcReq.jsonrpc || jsonRpcReq.jsonrpc !== '2.0') {
-        return jsonRpcError(
-          (jsonRpcReq as JsonRpcRequest).id ?? null,
-          -32600,
-          'Invalid Request: jsonrpc must be "2.0"'
-        )
+      if (candidate.jsonrpc !== '2.0') {
+        return jsonRpcError(candidate.id ?? null, -32600, 'Invalid Request: jsonrpc must be "2.0"')
       }
-      if (!jsonRpcReq.method || typeof jsonRpcReq.method !== 'string') {
+      if (!candidate.method || typeof candidate.method !== 'string') {
         return jsonRpcError(
-          jsonRpcReq.id ?? null,
+          candidate.id ?? null,
           -32600,
           'Invalid Request: method required and must be string'
         )
       }
+
+      const jsonRpcReq: JsonRpcRequest = candidate as JsonRpcRequest
 
       const { config, tools: contextTools, autonomy } = await getCtx(httpReq)
       const effectiveAutonomy = autonomy ?? 'suggest' // Default to safest level
@@ -96,8 +98,11 @@ export function createMcpHandler(
 
           // Derive JSON Schema from zod (v4 supports z.toJSONSchema()).
           const toolsResponse = accessibleTools.map(tool => {
-            // Use zod v4's toJSONSchema() to derive schema from zod definition.
-            const jsonSchema = (tool.inputSchema as any).toJSONSchema?.()
+            // Use zod v4's toJSONSchema() to derive schema from zod definition. It is not on
+            // zod's public type surface, so name the one method rather than erase the schema.
+            const jsonSchema = (
+              tool.inputSchema as { toJSONSchema?: () => unknown }
+            ).toJSONSchema?.()
 
             return {
               name: tool.name,

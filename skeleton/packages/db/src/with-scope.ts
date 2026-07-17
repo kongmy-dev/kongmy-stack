@@ -37,7 +37,7 @@ export interface ScopedRepo {
  *
  * This is the enforcement point per ADR-0008.
  */
-export function withScope<RepoT extends Record<string, any>>(
+export function withScope<RepoT extends Record<string, unknown>>(
   repo: RepoT,
   scope: TenantScope
 ): RepoT & ScopedRepo {

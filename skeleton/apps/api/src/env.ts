@@ -81,22 +81,29 @@ export function generateEnvExample(): string {
   const lines: string[] = []
 
   for (const [key, schema] of Object.entries(envSchema.shape)) {
-    const zodSchema = schema as z.ZodType & { _def?: any; description?: string }
+    // `_def` is zod internals, so there is no published type to import. Naming the two
+    // fields this generator actually reads keeps the reach documented and narrow — an
+    // `any` here would also silently swallow a shape change in a future zod.
+    const zodSchema = schema as z.ZodType & {
+      description?: string
+      _def?: { description?: string; defaultValue?: unknown }
+    }
     const description = zodSchema.description || zodSchema._def?.description
 
     // Extract default value from zod schema
-    let defaultValue: any = undefined
-    if (zodSchema._def?.defaultValue !== undefined) {
+    let defaultValue: unknown
+    const rawDefault = zodSchema._def?.defaultValue
+    if (rawDefault !== undefined) {
       // In zod v4+, default values are functions that need to be called
-      if (typeof zodSchema._def.defaultValue === 'function') {
+      if (typeof rawDefault === 'function') {
         try {
-          defaultValue = zodSchema._def.defaultValue()
+          defaultValue = (rawDefault as () => unknown)()
         } catch {
-          // If calling throws, try using the function as-is
+          // If calling throws, treat it as having no printable default
           defaultValue = undefined
         }
       } else {
-        defaultValue = zodSchema._def.defaultValue
+        defaultValue = rawDefault
       }
     }
 

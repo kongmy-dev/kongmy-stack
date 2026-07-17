@@ -10,11 +10,15 @@
 
 import postgres from 'postgres'
 import { drizzle } from 'drizzle-orm/postgres-js'
-import type { PgDatabase } from 'drizzle-orm/pg-core'
+import type { PgDatabase, QueryResultHKT } from 'drizzle-orm/pg-core'
 import type { ExtractTablesWithRelations } from 'drizzle-orm'
 import * as schema from '../schema'
 
-export type DbInstance = PgDatabase<any, typeof schema, ExtractTablesWithRelations<typeof schema>>
+export type DbInstance = PgDatabase<
+  QueryResultHKT,
+  typeof schema,
+  ExtractTablesWithRelations<typeof schema>
+>
 
 /**
  * Create a Postgres adapter connected to a remote server.

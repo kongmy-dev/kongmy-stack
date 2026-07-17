@@ -69,7 +69,8 @@ export function createRegistry(tools: ToolDefinition[]) {
     try {
       input = tool.inputSchema.parse(req.input)
     } catch (e) {
-      let validationError: any
+      // This is exactly ToolResult.error — it is returned as that field below.
+      let validationError: NonNullable<ToolResult['error']>
       if (e instanceof z.ZodError) {
         validationError = {
           code: 'VALIDATION_ERROR',

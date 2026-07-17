@@ -42,7 +42,17 @@ export default function EditInvoicePage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null)
 
   // Query: Fetch the invoice (seam 2)
-  const { data: invoice } = useSuspenseQuery(invoiceQueries.detail(invoiceId))
+  // apiClient.invoices.get is typed Record<string, unknown> — seam 1 does not yet feed the
+  // generated response types through to the client, so the fields this form reads are named
+  // once here rather than cast away five times at the point of use.
+  const { data } = useSuspenseQuery(invoiceQueries.detail(invoiceId))
+  const invoice = data as Partial<{
+    customerName: string
+    customerEmail: string
+    issuedDate: string
+    dueDate: string
+    notes: string
+  }>
 
   const {
     register,
@@ -52,11 +62,11 @@ export default function EditInvoicePage() {
   } = useForm<InvoiceUpdateFormInput, unknown, InvoiceUpdateInput>({
     resolver: zodResolver(invoiceUpdateInput),
     defaultValues: {
-      customerName: (invoice as any)?.customerName || '',
-      customerEmail: (invoice as any)?.customerEmail || '',
-      issuedDate: (invoice as any)?.issuedDate || '',
-      dueDate: (invoice as any)?.dueDate || '',
-      notes: (invoice as any)?.notes || '',
+      customerName: invoice.customerName || '',
+      customerEmail: invoice.customerEmail || '',
+      issuedDate: invoice.issuedDate || '',
+      dueDate: invoice.dueDate || '',
+      notes: invoice.notes || '',
     },
   })
 
