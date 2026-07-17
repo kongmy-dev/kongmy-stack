@@ -19,14 +19,13 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Type check
-        run: bun run typecheck
-
-      - name: Boundary check (dep-cruiser)
-        run: bun run boundary-check
-
-      - name: Test
-        run: bun run test
+      # One definition of the gate: package.json `ci`. Listing the sub-steps here
+      # instead let this workflow drift out of sync with it — it was still running
+      # typecheck/boundary/test long after `ci` had grown check-contracts and
+      # check-skill-refs, so two gates existed and only the local one was real.
+      # Add a gate to the script and it lands here for free.
+      - name: CI (format, typecheck, boundaries, contracts, tests)
+        run: bun run ci
 
   acceptance:
     needs: ci

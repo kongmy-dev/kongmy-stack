@@ -105,14 +105,50 @@ async function findPackagesWithVerify(): Promise<Array<{ name: string; dir: stri
   return results;
 }
 
+/**
+ * Gate modules/ against skeleton's biome config (modules/biome.json extends it).
+ *
+ * This is not cosmetics. `add.ts` vendors modules/<name> into a consumer's
+ * packages/<name>, where skeleton's `ci` — which now runs format:check — is what
+ * grades them. An unformatted module therefore lands as a red CI in someone
+ * else's repo, and they cannot fix it locally: a reformatted copy diverges from
+ * its .vendor.json hashes, and add.ts then refuses the next pull. Formatting is
+ * the template's problem to solve before it ships, not the consumer's after.
+ */
+async function checkModulesFormat(): Promise<boolean> {
+  const biome = path.resolve("skeleton/node_modules/.bin/biome");
+  try {
+    await fs.stat(biome);
+  } catch {
+    // Skipping silently would make this gate decorative — the exact failure mode
+    // it exists to prevent.
+    console.error(`✗ biome not found at ${biome}`);
+    console.error(`   run \`bun install\` in skeleton/ first`);
+    return false;
+  }
+
+  const proc = spawn([biome, "format", "."], { cwd: "modules", stdout: "pipe", stderr: "pipe" });
+  if ((await proc.exited) === 0) {
+    console.log("✓ modules format\n");
+    return true;
+  }
+
+  const out = await Bun.readableStreamToText(proc.stdout!);
+  console.error("✗ modules are not biome-clean — run `bun run format` in modules/");
+  console.error(out.split("\n").slice(-25).join("\n"));
+  return false;
+}
+
 async function main() {
   console.log("🔍 Discovering packages with verify scripts...\n");
+
+  const modulesFormatOk = await checkModulesFormat();
 
   const packages = await findPackagesWithVerify();
 
   if (packages.length === 0) {
     console.log("ℹ️  No packages with verify scripts found");
-    return;
+    process.exit(modulesFormatOk ? 0 : 1);
   }
 
   console.log(`Found ${packages.length} package(s) with verify scripts:\n`);
@@ -177,10 +213,16 @@ async function main() {
   const totalTime = results.reduce((sum, r) => sum + r.duration, 0);
 
   console.log("-".repeat(60));
+  console.log("modules format".padEnd(40) + (modulesFormatOk ? "✓ PASS" : "✗ FAIL"));
   console.log(
     `Total: ${passCount}/${results.length} passed ${passCount === results.length ? "✓" : "✗"} (${totalTime}ms)`
   );
   console.log();
+
+  if (!modulesFormatOk) {
+    console.error("❌ modules are not biome-clean");
+    process.exit(1);
+  }
 
   if (passCount !== results.length) {
     console.error("❌ Some verify scripts failed");
