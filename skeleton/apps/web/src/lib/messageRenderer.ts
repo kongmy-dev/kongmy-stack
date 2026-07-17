@@ -5,7 +5,7 @@
  * This module handles the lookup and rendering of localized error messages.
  */
 
-import * as m from "../paraglide/messages";
+import * as m from '../paraglide/messages'
 
 /**
  * Render an error code using the message catalog.
@@ -17,26 +17,21 @@ import * as m from "../paraglide/messages";
  *   renderErrorMessage("VALIDATION_ERROR", {field: "email"})
  *   → looks for m.error_validation_error(details)
  */
-export function renderErrorMessage(
-  code: string,
-  details?: Record<string, unknown>
-): string {
-  const messageKey = `error_${code.toLowerCase()}` as keyof typeof m;
-  const messageFn = m[messageKey] as
-    | ((args?: Record<string, unknown>) => string)
-    | undefined;
+export function renderErrorMessage(code: string, details?: Record<string, unknown>): string {
+  const messageKey = `error_${code.toLowerCase()}` as keyof typeof m
+  const messageFn = m[messageKey] as ((args?: Record<string, unknown>) => string) | undefined
 
-  if (messageFn && typeof messageFn === "function") {
+  if (messageFn && typeof messageFn === 'function') {
     try {
-      return messageFn(details);
+      return messageFn(details)
     } catch {
       // If message function throws (e.g., invalid args), fall back to code
-      return code;
+      return code
     }
   }
 
   // Message not found in catalog, return the code as fallback
-  return code;
+  return code
 }
 
 /**
@@ -45,21 +40,18 @@ export function renderErrorMessage(
  * Use this for UI text that has localized versions in the message catalog.
  * Direct access: m.common_loading(), m.invoices_title(), etc.
  */
-export function renderMessage(
-  messageKey: string,
-  args?: Record<string, unknown>
-): string {
+export function renderMessage(messageKey: string, args?: Record<string, unknown>): string {
   const fn = m[messageKey as keyof typeof m] as
     | ((args?: Record<string, unknown>) => string)
-    | undefined;
+    | undefined
 
-  if (fn && typeof fn === "function") {
+  if (fn && typeof fn === 'function') {
     try {
-      return fn(args);
+      return fn(args)
     } catch {
-      return messageKey;
+      return messageKey
     }
   }
 
-  return messageKey;
+  return messageKey
 }

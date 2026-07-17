@@ -4,43 +4,46 @@
  * Generated .env.example never hand-maintained.
  */
 
-import { z } from "zod";
+import { z } from 'zod'
 
 const envSchema = z.object({
   // Core
-  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().default(3000),
 
   // Database
   DATABASE_URL: z
     .string()
-    .default("file::memory:")
-    .describe("PGlite file path, postgres://, or omit for in-memory"),
+    .default('file::memory:')
+    .describe('PGlite file path, postgres://, or omit for in-memory'),
 
   // Authentication (ADR-0008)
   BETTER_AUTH_SECRET: z
     .string()
-    .default("dev-secret-key")
-    .describe("Session token secret for Bun.password operations"),
+    .default('dev-secret-key')
+    .describe('Session token secret for Bun.password operations'),
 
   // Tracing / Observability (OTel per ADR-0010)
-  OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional().describe("OTLP collector endpoint; console default"),
-  OTEL_TRACE_ENABLED: z.enum(["true", "false"]).default("false"),
+  OTEL_EXPORTER_OTLP_ENDPOINT: z
+    .string()
+    .optional()
+    .describe('OTLP collector endpoint; console default'),
+  OTEL_TRACE_ENABLED: z.enum(['true', 'false']).default('false'),
 
   // Optional: Sentry or other error reporting (ADR-0005)
   SENTRY_DSN: z.string().optional(),
-});
+})
 
-export type Environment = z.infer<typeof envSchema>;
+export type Environment = z.infer<typeof envSchema>
 
-let cachedEnv: Environment | null = null;
+let cachedEnv: Environment | null = null
 
 /**
  * Load and validate env, cache for reuse.
  * Fail-fast: throws with full validation error on first call if config is invalid.
  */
 export function loadEnv(): Environment {
-  if (cachedEnv) return cachedEnv;
+  if (cachedEnv) return cachedEnv
 
   const raw = {
     NODE_ENV: process.env.NODE_ENV,
@@ -50,65 +53,65 @@ export function loadEnv(): Environment {
     OTEL_EXPORTER_OTLP_ENDPOINT: process.env.OTEL_EXPORTER_OTLP_ENDPOINT,
     OTEL_TRACE_ENABLED: process.env.OTEL_TRACE_ENABLED,
     SENTRY_DSN: process.env.SENTRY_DSN,
-  };
-
-  try {
-    cachedEnv = envSchema.parse(raw);
-  } catch (err) {
-    if (err instanceof z.ZodError) {
-      console.error("❌ Environment validation failed:");
-      err.issues.forEach((issue) => {
-        console.error(`  ${issue.path.join(".")}: ${issue.message}`);
-      });
-    }
-    throw err;
   }
 
-  return cachedEnv;
+  try {
+    cachedEnv = envSchema.parse(raw)
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      console.error('❌ Environment validation failed:')
+      err.issues.forEach(issue => {
+        console.error(`  ${issue.path.join('.')}: ${issue.message}`)
+      })
+    }
+    throw err
+  }
+
+  return cachedEnv
 }
 
 // Export singleton for main.ts
-export const env = loadEnv();
+export const env = loadEnv()
 
 /**
  * Generate .env.example from schema.
  * Used by scripts/generate-env-example.ts in CI.
  */
 export function generateEnvExample(): string {
-  const lines: string[] = [];
+  const lines: string[] = []
 
   for (const [key, schema] of Object.entries(envSchema.shape)) {
-    const zodSchema = schema as z.ZodType & { _def?: any; description?: string };
-    const description = zodSchema.description || zodSchema._def?.description;
+    const zodSchema = schema as z.ZodType & { _def?: any; description?: string }
+    const description = zodSchema.description || zodSchema._def?.description
 
     // Extract default value from zod schema
-    let defaultValue: any = undefined;
+    let defaultValue: any = undefined
     if (zodSchema._def?.defaultValue !== undefined) {
       // In zod v4+, default values are functions that need to be called
-      if (typeof zodSchema._def.defaultValue === "function") {
+      if (typeof zodSchema._def.defaultValue === 'function') {
         try {
-          defaultValue = zodSchema._def.defaultValue();
+          defaultValue = zodSchema._def.defaultValue()
         } catch {
           // If calling throws, try using the function as-is
-          defaultValue = undefined;
+          defaultValue = undefined
         }
       } else {
-        defaultValue = zodSchema._def.defaultValue;
+        defaultValue = zodSchema._def.defaultValue
       }
     }
 
     if (description) {
-      lines.push(`# ${description}`);
+      lines.push(`# ${description}`)
     }
 
     if (defaultValue !== undefined) {
-      lines.push(`${key}=${defaultValue}`);
+      lines.push(`${key}=${defaultValue}`)
     } else {
-      lines.push(`${key}=`);
+      lines.push(`${key}=`)
     }
 
-    lines.push("");
+    lines.push('')
   }
 
-  return lines.join("\n");
+  return lines.join('\n')
 }

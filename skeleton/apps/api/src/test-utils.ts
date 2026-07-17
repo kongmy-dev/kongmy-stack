@@ -5,10 +5,16 @@
  * Testing pyramid: contract tests are the workhorse (no port, no mocks, full path).
  */
 
-import { createInMemoryAdapter, generateId } from "@kongmy-stack/db";
-import { invoiceCreateInput, invoiceResource, invoiceLifecycle, sendInvoiceAction, type InvoiceCreateInput } from "@kongmy-stack/contract";
-import { createApp, env } from "./main.js";
-import { seedDev } from "../../../scripts/seed-dev.js";
+import { createInMemoryAdapter, generateId } from '@kongmy-stack/db'
+import {
+  invoiceCreateInput,
+  invoiceResource,
+  invoiceLifecycle,
+  sendInvoiceAction,
+  type InvoiceCreateInput,
+} from '@kongmy-stack/contract'
+import { createApp, env } from './main.js'
+import { seedDev } from '../../../scripts/seed-dev.js'
 
 /**
  * createTestApp: factory for contract tests.
@@ -17,7 +23,7 @@ import { seedDev } from "../../../scripts/seed-dev.js";
  * Uses headerMockProvider (default for NODE_ENV=test) for seam testing with x-headers.
  */
 export async function createTestApp() {
-  const db = await createInMemoryAdapter();
+  const db = await createInMemoryAdapter()
 
   // Seed test data (users, roles, organizations)
   await seedDev(db, {
@@ -28,11 +34,11 @@ export async function createTestApp() {
     post: invoiceLifecycle.post.permission,
     cancel: invoiceLifecycle.cancel.permission,
     send: sendInvoiceAction.permission,
-  });
+  })
 
-  const app = createApp({ db, env });
+  const app = createApp({ db, env })
 
-  return { app, db };
+  return { app, db }
 }
 
 /**
@@ -40,9 +46,9 @@ export async function createTestApp() {
  * Used by realApp.test.ts to test with betterAuthProvider instead of headerMockProvider.
  */
 export async function createTestAppWithRealAuth() {
-  const { betterAuthProvider } = await import("./lib/session.js");
+  const { betterAuthProvider } = await import('./lib/session.js')
 
-  const db = await createInMemoryAdapter();
+  const db = await createInMemoryAdapter()
 
   // Seed test data (users, roles, organizations)
   await seedDev(db, {
@@ -53,12 +59,12 @@ export async function createTestAppWithRealAuth() {
     post: invoiceLifecycle.post.permission,
     cancel: invoiceLifecycle.cancel.permission,
     send: sendInvoiceAction.permission,
-  });
+  })
 
   // Use betterAuthProvider for real auth (seam 7)
-  const app = createApp({ db, env, sessionProvider: betterAuthProvider(db) });
+  const app = createApp({ db, env, sessionProvider: betterAuthProvider(db) })
 
-  return { app, db };
+  return { app, db }
 }
 
 /**
@@ -66,27 +72,25 @@ export async function createTestAppWithRealAuth() {
  * Zod-derived, stays in sync with contracts automatically (ADR-0005).
  * Uses generateId() from T4 to produce real prefixed ULIDs.
  */
-export function createTestInvoice(
-  overrides?: Partial<InvoiceCreateInput>
-): InvoiceCreateInput {
+export function createTestInvoice(overrides?: Partial<InvoiceCreateInput>): InvoiceCreateInput {
   const seqNum = Math.floor(Math.random() * 100000)
     .toString()
-    .padStart(5, "0");
+    .padStart(5, '0')
 
   return invoiceCreateInput.parse({
     number: `INV-2026-${seqNum}`, // Matches documentNumber regex: INV-2026-00001
-    customerId: generateId("cust"), // Real prefixed ULID: cust_01J8AUZC...
-    customerName: "Test Customer",
-    customerEmail: "test@example.com",
-    issuedDate: "2026-01-01",
-    dueDate: "2026-02-01",
-    currency: "USD",
+    customerId: generateId('cust'), // Real prefixed ULID: cust_01J8AUZC...
+    customerName: 'Test Customer',
+    customerEmail: 'test@example.com',
+    issuedDate: '2026-01-01',
+    dueDate: '2026-02-01',
+    currency: 'USD',
     lineItems: [
       {
         lineNo: 1,
-        description: "Test Item",
+        description: 'Test Item',
         quantity: 1,
-        unitOfMeasure: "PCS",
+        unitOfMeasure: 'PCS',
         unitPrice: 10000, // $100.00 in minor units
         taxRateBps: 600, // 6%
         lineTotal: 10000,
@@ -97,5 +101,5 @@ export function createTestInvoice(
     totalTax: 600,
     total: 10600,
     ...overrides,
-  });
+  })
 }

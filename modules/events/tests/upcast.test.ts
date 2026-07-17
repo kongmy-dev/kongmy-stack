@@ -23,10 +23,14 @@ function env<T>(type: string, version: number, payload: T): EventEnvelope<T> {
 test('a single upcaster lifts a v1 envelope to v2 and transforms the payload', () => {
   const reg = new UpcasterRegistry()
   // v1: { amount } → v2: { amountMinor, currency }
-  reg.register<{ amount: number }, { amountMinor: number; currency: string }>('demo.priced', 1, (p) => ({
-    amountMinor: p.amount,
-    currency: 'MYR',
-  }))
+  reg.register<{ amount: number }, { amountMinor: number; currency: string }>(
+    'demo.priced',
+    1,
+    p => ({
+      amountMinor: p.amount,
+      currency: 'MYR',
+    })
+  )
 
   const up = reg.upcast(env('demo.priced', 1, { amount: 1500 }))
   expect(up.version).toBe(2)
@@ -35,11 +39,11 @@ test('a single upcaster lifts a v1 envelope to v2 and transforms the payload', (
 
 test('upcasters chain from the envelope version up to the latest', () => {
   const reg = new UpcasterRegistry()
-  reg.register<{ a: number }, { a: number; b: number }>('demo.grown', 1, (p) => ({ ...p, b: 0 }))
+  reg.register<{ a: number }, { a: number; b: number }>('demo.grown', 1, p => ({ ...p, b: 0 }))
   reg.register<{ a: number; b: number }, { a: number; b: number; c: number }>(
     'demo.grown',
     2,
-    (p) => ({ ...p, c: p.a + p.b }),
+    p => ({ ...p, c: p.a + p.b })
   )
 
   expect(reg.latestVersion('demo.grown')).toBe(3)
@@ -50,7 +54,7 @@ test('upcasters chain from the envelope version up to the latest', () => {
 
 test('an envelope already at the latest version is returned unchanged', () => {
   const reg = new UpcasterRegistry()
-  reg.register('demo.grown', 1, (p) => p)
+  reg.register('demo.grown', 1, p => p)
   const original = env('demo.grown', 2, { a: 9 })
   const up = reg.upcast(original)
   expect(up.version).toBe(2)
@@ -67,13 +71,13 @@ test('a type with no upcasters passes through untouched (and reports latest = 1)
 
 test('registering two upcasters for the same (type, version) is refused — one chain only', () => {
   const reg = new UpcasterRegistry()
-  reg.register('demo.priced', 1, (p) => p)
-  expect(() => reg.register('demo.priced', 1, (p) => p)).toThrow(/duplicate upcaster/)
+  reg.register('demo.priced', 1, p => p)
+  expect(() => reg.register('demo.priced', 1, p => p)).toThrow(/duplicate upcaster/)
 })
 
 test('upcast does not mutate the input envelope', () => {
   const reg = new UpcasterRegistry()
-  reg.register<{ a: number }, { a: number; b: number }>('demo.grown', 1, (p) => ({ ...p, b: 1 }))
+  reg.register<{ a: number }, { a: number; b: number }>('demo.grown', 1, p => ({ ...p, b: 1 }))
   const input = env('demo.grown', 1, { a: 7 })
   reg.upcast(input)
   expect(input.version).toBe(1)
@@ -82,8 +86,12 @@ test('upcast does not mutate the input envelope', () => {
 
 test('upcaster with invalid fromVersion throws', () => {
   const reg = new UpcasterRegistry()
-  expect(() => reg.register('demo.type', 0, (p) => p)).toThrow(/fromVersion must be a positive integer/)
-  expect(() => reg.register('demo.type', -1, (p) => p)).toThrow(/fromVersion must be a positive integer/)
+  expect(() => reg.register('demo.type', 0, p => p)).toThrow(
+    /fromVersion must be a positive integer/
+  )
+  expect(() => reg.register('demo.type', -1, p => p)).toThrow(
+    /fromVersion must be a positive integer/
+  )
 })
 
 test('latestVersion returns 1 for types with no upcasters', () => {

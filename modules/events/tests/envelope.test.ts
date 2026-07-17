@@ -1,7 +1,14 @@
 // Run via `bun run test` — raw `bun test` times out (suite needs --timeout 120000)
 
 import { test, expect } from 'bun:test'
-import { EventEnvelopeSchema, DomainEventSchema, sealEvent, ActorTypeSchema, ActorSchema, SealContextSchema } from '../src/envelope'
+import {
+  EventEnvelopeSchema,
+  DomainEventSchema,
+  sealEvent,
+  ActorTypeSchema,
+  ActorSchema,
+  SealContextSchema,
+} from '../src/envelope'
 
 test('EventEnvelopeSchema validates a complete envelope', () => {
   const envelope = {

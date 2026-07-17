@@ -5,11 +5,7 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "files": [
-    "dist",
-    "src",
-    "migrations"
-  ],
+  "files": ["dist", "src", "migrations"],
   "scripts": {
     "typecheck": "tsc --noEmit",
     "migrate": "drizzle-kit migrate",

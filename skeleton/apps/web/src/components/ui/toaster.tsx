@@ -1,5 +1,5 @@
-import type { CSSProperties } from 'react';
-import { Toaster as Sonner, type ToasterProps } from 'sonner';
+import type { CSSProperties } from 'react'
+import { Toaster as Sonner, type ToasterProps } from 'sonner'
 
 /**
  * Product-lane toast (sonner). Sapphire's editorial toast is the web-component
@@ -20,7 +20,7 @@ function Toaster({ ...props }: ToasterProps) {
       }
       {...props}
     />
-  );
+  )
 }
 
-export { Toaster };
+export { Toaster }

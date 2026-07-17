@@ -3,10 +3,10 @@
  * Custom action (send) remains hand-wired.
  */
 
-import { createRoute } from "@hono/zod-openapi";
-import { z } from "zod";
-import { invoiceResource } from "@kongmy-stack/contract";
-import type { AppBindings } from "../main.js";
+import { createRoute } from '@hono/zod-openapi'
+import { z } from 'zod'
+import { invoiceResource } from '@kongmy-stack/contract'
+import type { AppBindings } from '../main.js'
 import {
   listInvoices,
   getInvoice,
@@ -14,8 +14,8 @@ import {
   updateInvoice,
   deleteInvoice,
   sendInvoice,
-} from "../services/invoice.js";
-import { registerResource } from "../lib/registerResource.js";
+} from '../services/invoice.js'
+import { registerResource } from '../lib/registerResource.js'
 
 // ============================================================================
 // CRUD Route Registration via registerResource
@@ -30,23 +30,30 @@ export function registerInvoice(app: any) {
     create: createInvoice,
     update: updateInvoice,
     delete: deleteInvoice,
-  });
+  })
 
   // ========================================================================
   // Custom Action: send (hand-wired, not part of CRUD pattern)
   // ========================================================================
 
   const sendRoute = createRoute({
-    method: "post",
-    path: "/invoices/:id/send",
-    summary: "Send invoice",
-    request: { params: z.object({ id: z.string().describe("Invoice ID") }) },
-    responses: { 200: { description: "Sent", content: { "application/json": { schema: z.object({ id: z.string(), status: z.string() }) } } } },
-  });
+    method: 'post',
+    path: '/invoices/:id/send',
+    summary: 'Send invoice',
+    request: { params: z.object({ id: z.string().describe('Invoice ID') }) },
+    responses: {
+      200: {
+        description: 'Sent',
+        content: {
+          'application/json': { schema: z.object({ id: z.string(), status: z.string() }) },
+        },
+      },
+    },
+  })
 
   app.openapi(sendRoute, async (c: any) => {
-    const ctx = c.var as AppBindings["Variables"];
-    const id = c.req.param("id") || "";
-    return c.json(await sendInvoice(ctx, id));
-  });
+    const ctx = c.var as AppBindings['Variables']
+    const id = c.req.param('id') || ''
+    return c.json(await sendInvoice(ctx, id))
+  })
 }

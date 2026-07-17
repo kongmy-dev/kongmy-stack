@@ -1,59 +1,66 @@
-import React, { Suspense } from "react";
-import ReactDOM from "react-dom/client";
-import "./styles/index.css";
-import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
-import { RouterProvider, createRouter, RootRoute, Route, Outlet, redirect } from "@tanstack/react-router";
-import { LocaleProvider } from "./contexts/localeContext";
-import RootLayout from "./routes/__root";
+import React, { Suspense } from 'react'
+import ReactDOM from 'react-dom/client'
+import './styles/index.css'
+import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createRouter,
+  RootRoute,
+  Route,
+  Outlet,
+  redirect,
+} from '@tanstack/react-router'
+import { LocaleProvider } from './contexts/localeContext'
+import RootLayout from './routes/__root'
 
 // Lazy load route components
-const InvoiceListPage = React.lazy(() => import("./routes/invoices"));
-const CreateInvoicePage = React.lazy(() => import("./routes/invoices/create"));
-const EditInvoicePage = React.lazy(() => import("./routes/invoices/edit"));
-const LoginPage = React.lazy(() => import("./routes/login"));
+const InvoiceListPage = React.lazy(() => import('./routes/invoices'))
+const CreateInvoicePage = React.lazy(() => import('./routes/invoices/create'))
+const EditInvoicePage = React.lazy(() => import('./routes/invoices/edit'))
+const LoginPage = React.lazy(() => import('./routes/login'))
 
 // Auth check helper
 async function checkAuth() {
   try {
-    const response = await fetch("/api/auth/me", {
-      credentials: "include",
-    });
-    return response.status === 200;
+    const response = await fetch('/api/auth/me', {
+      credentials: 'include',
+    })
+    return response.status === 200
   } catch {
-    return false;
+    return false
   }
 }
 
 // Create root route
 const rootRoute = new RootRoute({
   component: RootLayout,
-});
+})
 
 // Create login route
 const loginRoute = new Route({
   getParentRoute: () => rootRoute,
-  path: "/login",
+  path: '/login',
   component: () => (
     <Suspense fallback={<div>Loading...</div>}>
       <LoginPage />
     </Suspense>
   ),
-});
+})
 
 // Create invoice routes: parent is a pure layout (Outlet); list is the index child
 const invoicesRoute = new Route({
   getParentRoute: () => rootRoute,
-  path: "/invoices",
+  path: '/invoices',
   component: Outlet,
-});
+})
 
 const invoicesIndexRoute = new Route({
   getParentRoute: () => invoicesRoute,
-  path: "/",
+  path: '/',
   beforeLoad: async () => {
-    const isAuth = await checkAuth();
+    const isAuth = await checkAuth()
     if (!isAuth) {
-      throw redirect({ to: "/login" });
+      throw redirect({ to: '/login' })
     }
   },
   component: () => (
@@ -61,15 +68,15 @@ const invoicesIndexRoute = new Route({
       <InvoiceListPage />
     </Suspense>
   ),
-});
+})
 
 const invoicesCreateRoute = new Route({
   getParentRoute: () => invoicesRoute,
-  path: "/create",
+  path: '/create',
   beforeLoad: async () => {
-    const isAuth = await checkAuth();
+    const isAuth = await checkAuth()
     if (!isAuth) {
-      throw redirect({ to: "/login" });
+      throw redirect({ to: '/login' })
     }
   },
   component: () => (
@@ -77,15 +84,15 @@ const invoicesCreateRoute = new Route({
       <CreateInvoicePage />
     </Suspense>
   ),
-});
+})
 
 const invoicesEditRoute = new Route({
   getParentRoute: () => invoicesRoute,
-  path: "/$id/edit",
+  path: '/$id/edit',
   beforeLoad: async () => {
-    const isAuth = await checkAuth();
+    const isAuth = await checkAuth()
     if (!isAuth) {
-      throw redirect({ to: "/login" });
+      throw redirect({ to: '/login' })
     }
   },
   component: () => (
@@ -93,31 +100,27 @@ const invoicesEditRoute = new Route({
       <EditInvoicePage />
     </Suspense>
   ),
-});
+})
 
 // Create route tree
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  invoicesRoute.addChildren([
-    invoicesIndexRoute,
-    invoicesCreateRoute,
-    invoicesEditRoute,
-  ]),
-]);
+  invoicesRoute.addChildren([invoicesIndexRoute, invoicesCreateRoute, invoicesEditRoute]),
+])
 
 // Create router
 const router = createRouter({
   routeTree,
   defaultNotFoundComponent: () => <div>Not found</div>,
-});
+})
 
 // Create query client
-const queryClient = new QueryClient();
+const queryClient = new QueryClient()
 
 // Render app
-const rootElement = document.getElementById("root");
+const rootElement = document.getElementById('root')
 if (!rootElement) {
-  throw new Error("Root element not found");
+  throw new Error('Root element not found')
 }
 
 ReactDOM.createRoot(rootElement).render(
@@ -128,4 +131,4 @@ ReactDOM.createRoot(rootElement).render(
       </LocaleProvider>
     </QueryClientProvider>
   </React.StrictMode>
-);
+)

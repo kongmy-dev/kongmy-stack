@@ -1,6 +1,6 @@
-import { cva, type VariantProps } from 'class-variance-authority';
-import type { HTMLAttributes } from 'react';
-import { cn } from '@/lib/utils';
+import { cva, type VariantProps } from 'class-variance-authority'
+import type { HTMLAttributes } from 'react'
+import { cn } from '@/lib/utils'
 
 const skeletonVariants = cva(
   'animate-[skeleton-shimmer_1.5s_ease-in-out_infinite] rounded-sm bg-linear-to-r bg-size-[200%_100%] from-surface via-border to-background motion-reduce:animate-none',
@@ -26,8 +26,8 @@ const skeletonVariants = cva(
       variant: 'line',
       size: 'md',
     },
-  },
-);
+  }
+)
 
 export interface SkeletonProps
   extends HTMLAttributes<HTMLDivElement>,
@@ -40,7 +40,7 @@ function Skeleton({ className, variant, size, ...props }: SkeletonProps) {
       className={cn(skeletonVariants({ variant, size }), className)}
       {...props}
     />
-  );
+  )
 }
 
-export { Skeleton, skeletonVariants };
+export { Skeleton, skeletonVariants }

@@ -3,17 +3,17 @@
  * then die WITHOUT processing it (hard exit — no graceful stop).
  * Usage: bun tests/restart/enqueue-and-die.ts <store-path>
  */
-import { PGlite } from "@electric-sql/pglite";
-import { pgbossQueue } from "../../src/index";
+import { PGlite } from '@electric-sql/pglite'
+import { pgbossQueue } from '../../src/index'
 
-const storePath = process.argv[2];
+const storePath = process.argv[2]
 if (!storePath) {
-  console.error("usage: enqueue-and-die.ts <store-path>");
-  process.exit(2);
+  console.error('usage: enqueue-and-die.ts <store-path>')
+  process.exit(2)
 }
 
-const queue = await pgbossQueue({ pglite: new PGlite(storePath) });
-const jobId = await queue.enqueue("restart-proof", { marker: "survive-me" });
-console.log(`enqueued ${jobId}; dying without processing`);
+const queue = await pgbossQueue({ pglite: new PGlite(storePath) })
+const jobId = await queue.enqueue('restart-proof', { marker: 'survive-me' })
+console.log(`enqueued ${jobId}; dying without processing`)
 // Hard exit: no queue.stop(), no graceful shutdown — simulates a crash.
-process.exit(0);
+process.exit(0)

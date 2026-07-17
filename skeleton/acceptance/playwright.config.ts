@@ -6,26 +6,26 @@
  * - Web Vite dev server on a free port, /api proxy pointed at API_PORT
  */
 
-import { defineConfig, devices } from "@playwright/test";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
+import { defineConfig, devices } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
+import path from 'node:path'
 
-const API_PORT = process.env.API_PORT || "3100";
-const WEB_PORT = process.env.WEB_PORT || "5174";
+const API_PORT = process.env.API_PORT || '3100'
+const WEB_PORT = process.env.WEB_PORT || '5174'
 // webServer commands run relative to this config's dir (acceptance/); anchor them at skeleton root
-const skeletonRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const skeletonRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 export default defineConfig({
-  testDir: ".",
-  testMatch: "*.e2e.ts",
+  testDir: '.',
+  testMatch: '*.e2e.ts',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: 1,
-  reporter: "html",
+  reporter: 'html',
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
-    trace: "on-first-retry",
+    trace: 'on-first-retry',
   },
 
   webServer: [
@@ -52,8 +52,8 @@ export default defineConfig({
 
   projects: [
     {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
     },
   ],
-});
+})

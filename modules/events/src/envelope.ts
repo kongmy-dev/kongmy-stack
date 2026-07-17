@@ -5,7 +5,9 @@ import { uuidv7 } from 'uuidv7'
  * Actor type: who/what caused an event.
  * @example 'human' | 'agent' | 'system'
  */
-export const ActorTypeSchema = z.enum(['human', 'agent', 'system']).describe('Actor type: human, agent, or system')
+export const ActorTypeSchema = z
+  .enum(['human', 'agent', 'system'])
+  .describe('Actor type: human, agent, or system')
 export type ActorType = z.infer<typeof ActorTypeSchema>
 
 /**
@@ -26,7 +28,12 @@ export type Actor = z.infer<typeof ActorSchema>
 export const DomainEventSchema = z.object({
   type: z.string().describe('Event type identifier (e.g. invoice.posted, order.shipped)'),
   payload: z.unknown().describe('Event payload; shape depends on type and version'),
-  version: z.number().int().positive().optional().describe('Schema version of payload (default: 1)'),
+  version: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .describe('Schema version of payload (default: 1)'),
 })
 export type DomainEvent<T = unknown> = z.infer<typeof DomainEventSchema> & { payload: T }
 
@@ -42,10 +49,21 @@ export const EventEnvelopeSchema = z.object({
   version: z.number().int().positive().describe('Schema version of the payload'),
   orgId: z.string().describe('Organization ID (tenancy: org level)'),
   branchId: z.string().nullable().describe('Branch ID (tenancy: branch level, null for HQ)'),
-  seq: z.number().int().nonnegative().describe('Per-branch sequence number (ordering key, ADR-0009)'),
-  hlc: z.string().describe('Hybrid Logical Clock timestamp (lexicographically sortable, cross-branch causality)'),
+  seq: z
+    .number()
+    .int()
+    .nonnegative()
+    .describe('Per-branch sequence number (ordering key, ADR-0009)'),
+  hlc: z
+    .string()
+    .describe(
+      'Hybrid Logical Clock timestamp (lexicographically sortable, cross-branch causality)'
+    ),
   actor: ActorSchema,
-  causationId: z.string().nullable().describe('ID of the command that caused this event (traceability)'),
+  causationId: z
+    .string()
+    .nullable()
+    .describe('ID of the command that caused this event (traceability)'),
   correlationId: z.string().describe('Trace ID; groups related events across time and services'),
   payload: z.unknown().describe('Event payload'),
   createdAt: z.string().datetime().describe('ISO-8601 UTC timestamp when event was sealed'),

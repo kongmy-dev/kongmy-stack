@@ -8,17 +8,13 @@
  * Returns a drizzle PgDatabase instance compatible with all repo functions.
  */
 
-import { PGlite } from "@electric-sql/pglite";
-import { drizzle } from "drizzle-orm/pglite";
-import type { PgDatabase } from "drizzle-orm/pg-core";
-import type { ExtractTablesWithRelations } from "drizzle-orm";
-import * as schema from "../schema";
+import { PGlite } from '@electric-sql/pglite'
+import { drizzle } from 'drizzle-orm/pglite'
+import type { PgDatabase } from 'drizzle-orm/pg-core'
+import type { ExtractTablesWithRelations } from 'drizzle-orm'
+import * as schema from '../schema'
 
-export type DbInstance = PgDatabase<
-  any,
-  typeof schema,
-  ExtractTablesWithRelations<typeof schema>
->;
+export type DbInstance = PgDatabase<any, typeof schema, ExtractTablesWithRelations<typeof schema>>
 
 /**
  * Create an in-memory PGlite instance.
@@ -26,13 +22,13 @@ export type DbInstance = PgDatabase<
  * Migrations still required (schema is empty at start).
  */
 export async function createPGliteAdapter(): Promise<DbInstance> {
-  const pg = new PGlite();
-  const db = drizzle(pg, { schema });
+  const pg = new PGlite()
+  const db = drizzle(pg, { schema })
 
   // Seed the schema on startup
-  await seedSchema(pg);
+  await seedSchema(pg)
 
-  return db;
+  return db
 }
 
 /**
@@ -42,12 +38,12 @@ export async function createPGliteAdapter(): Promise<DbInstance> {
 export async function createPGliteAdapterWithFile(
   filePath: string
 ): Promise<DbInstance & { rawDb: PGlite }> {
-  const pg = new PGlite(`file://${filePath}`);
-  const db = drizzle(pg, { schema });
+  const pg = new PGlite(`file://${filePath}`)
+  const db = drizzle(pg, { schema })
 
-  await seedSchema(pg);
+  await seedSchema(pg)
 
-  return Object.assign(db, { rawDb: pg });
+  return Object.assign(db, { rawDb: pg })
 }
 
 /**
@@ -63,7 +59,7 @@ async function seedSchema(pg: PGlite): Promise<void> {
       created_at TIMESTAMP WITH TIME ZONE NOT NULL,
       updated_at TIMESTAMP WITH TIME ZONE NOT NULL
     )
-  `);
+  `)
 
   // Create branches table
   await pg.exec(`
@@ -75,7 +71,7 @@ async function seedSchema(pg: PGlite): Promise<void> {
       created_at TIMESTAMP WITH TIME ZONE NOT NULL,
       updated_at TIMESTAMP WITH TIME ZONE NOT NULL
     )
-  `);
+  `)
 
   // Create users table
   await pg.exec(`
@@ -87,7 +83,7 @@ async function seedSchema(pg: PGlite): Promise<void> {
       created_at TIMESTAMP WITH TIME ZONE NOT NULL,
       updated_at TIMESTAMP WITH TIME ZONE NOT NULL
     )
-  `);
+  `)
 
   // Create roles table
   await pg.exec(`
@@ -100,7 +96,7 @@ async function seedSchema(pg: PGlite): Promise<void> {
       created_at TIMESTAMP WITH TIME ZONE NOT NULL,
       updated_at TIMESTAMP WITH TIME ZONE NOT NULL
     )
-  `);
+  `)
 
   // Create memberships table
   await pg.exec(`
@@ -113,7 +109,7 @@ async function seedSchema(pg: PGlite): Promise<void> {
       created_at TIMESTAMP WITH TIME ZONE NOT NULL,
       updated_at TIMESTAMP WITH TIME ZONE NOT NULL
     )
-  `);
+  `)
 
   // Create audit_log table
   await pg.exec(`
@@ -128,7 +124,7 @@ async function seedSchema(pg: PGlite): Promise<void> {
       details JSONB,
       created_at TIMESTAMP WITH TIME ZONE NOT NULL
     )
-  `);
+  `)
 
   // Create document_sequences table
   await pg.exec(`
@@ -143,7 +139,7 @@ async function seedSchema(pg: PGlite): Promise<void> {
       updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
       UNIQUE(organization_id, series, fiscal_year)
     )
-  `);
+  `)
 
   // Create invoices table
   await pg.exec(`
@@ -158,5 +154,5 @@ async function seedSchema(pg: PGlite): Promise<void> {
       created_at TIMESTAMP WITH TIME ZONE NOT NULL,
       updated_at TIMESTAMP WITH TIME ZONE NOT NULL
     )
-  `);
+  `)
 }

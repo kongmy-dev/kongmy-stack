@@ -1,7 +1,7 @@
-import * as SelectPrimitive from '@radix-ui/react-select';
-import { cva, type VariantProps } from 'class-variance-authority';
-import { forwardRef } from 'react';
-import { cn } from '@/lib/utils';
+import * as SelectPrimitive from '@radix-ui/react-select'
+import { cva, type VariantProps } from 'class-variance-authority'
+import { forwardRef } from 'react'
+import { cn } from '@/lib/utils'
 
 /**
  * Accessible select / combobox built on @radix-ui/react-select. Supports
@@ -17,9 +17,9 @@ import { cn } from '@/lib/utils';
  *     </SelectContent>
  *   </Select>
  */
-export const Select = SelectPrimitive.Root;
-export const SelectGroup = SelectPrimitive.Group;
-export const SelectValue = SelectPrimitive.Value;
+export const Select = SelectPrimitive.Root
+export const SelectGroup = SelectPrimitive.Group
+export const SelectValue = SelectPrimitive.Value
 
 const selectTriggerVariants = cva(
   'flex w-full cursor-pointer items-center justify-between rounded-sm border border-border bg-(--color-card-bg) font-sans text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-(--color-focus-ring) focus-visible:ring-2 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1',
@@ -34,8 +34,8 @@ const selectTriggerVariants = cva(
     defaultVariants: {
       size: 'default',
     },
-  },
-);
+  }
+)
 
 export interface SelectTriggerProps
   extends React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>,
@@ -70,8 +70,8 @@ const SelectTrigger = forwardRef<
       </svg>
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
-));
-SelectTrigger.displayName = 'SelectTrigger';
+))
+SelectTrigger.displayName = 'SelectTrigger'
 
 const SelectContent = forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Content>,
@@ -85,9 +85,8 @@ const SelectContent = forwardRef<
         'relative z-50 max-h-96 min-w-32 overflow-hidden rounded-md border border-border bg-(--color-card-bg) text-foreground shadow-md',
         'data-[state=closed]:animate-out data-[state=open]:animate-in',
         'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-        position === 'popper' &&
-          'data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1',
-        className,
+        position === 'popper' && 'data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1',
+        className
       )}
       {...props}
     >
@@ -95,15 +94,15 @@ const SelectContent = forwardRef<
         className={cn(
           'p-1',
           position === 'popper' &&
-            'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width)',
+            'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width)'
         )}
       >
         {children}
       </SelectPrimitive.Viewport>
     </SelectPrimitive.Content>
   </SelectPrimitive.Portal>
-));
-SelectContent.displayName = 'SelectContent';
+))
+SelectContent.displayName = 'SelectContent'
 
 const SelectLabel = forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Label>,
@@ -113,12 +112,12 @@ const SelectLabel = forwardRef<
     ref={ref}
     className={cn(
       'px-2 py-1.5 font-semibold text-muted-foreground text-xs uppercase tracking-wider',
-      className,
+      className
     )}
     {...props}
   />
-));
-SelectLabel.displayName = 'SelectLabel';
+))
+SelectLabel.displayName = 'SelectLabel'
 
 const SelectItem = forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Item>,
@@ -130,7 +129,7 @@ const SelectItem = forwardRef<
       'relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pr-2 pl-8 font-sans text-sm outline-none',
       'focus:bg-background focus:text-foreground',
       'data-disabled:pointer-events-none data-disabled:opacity-50',
-      className,
+      className
     )}
     {...props}
   >
@@ -150,8 +149,8 @@ const SelectItem = forwardRef<
     </span>
     <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
   </SelectPrimitive.Item>
-));
-SelectItem.displayName = 'SelectItem';
+))
+SelectItem.displayName = 'SelectItem'
 
 const SelectSeparator = forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Separator>,
@@ -162,8 +161,8 @@ const SelectSeparator = forwardRef<
     className={cn('-mx-1 my-1 h-px bg-border', className)}
     {...props}
   />
-));
-SelectSeparator.displayName = 'SelectSeparator';
+))
+SelectSeparator.displayName = 'SelectSeparator'
 
 export {
   SelectContent,
@@ -172,4 +171,4 @@ export {
   SelectSeparator,
   SelectTrigger,
   selectTriggerVariants,
-};
+}

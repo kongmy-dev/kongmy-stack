@@ -36,7 +36,7 @@ const publish = async (e: any) => {
   const line = `${e.id}\n`
   await fs.appendFile(deliveryLogFile, line, { flag: 'a' })
   // Sleep briefly to give SIGKILL time to hit mid-drain
-  await new Promise((r) => setTimeout(r, 50))
+  await new Promise(r => setTimeout(r, 50))
   // If we've hit maxEventCount, simulate the crash by not returning
   // (in real scenario, SIGKILL will hit regardless)
   if (eventCount >= maxEventCount) {
@@ -45,12 +45,14 @@ const publish = async (e: any) => {
   }
 }
 
-drainOutbox(pgOutboxStore(createExecutor(db), 'org-crash-test', 'br-crash-test'), publish, { leaseMs })
+drainOutbox(pgOutboxStore(createExecutor(db), 'org-crash-test', 'br-crash-test'), publish, {
+  leaseMs,
+})
   .then(() => {
     db.close()
     process.exit(0)
   })
-  .catch((err) => {
+  .catch(err => {
     console.error('Drain error:', err)
     db.close()
     process.exit(1)

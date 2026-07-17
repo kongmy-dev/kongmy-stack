@@ -28,7 +28,10 @@ const MAX_WALL_MS = 0xffffffffffff
  */
 function carry(ts: HlcTimestamp): HlcTimestamp {
   if (ts.counter <= MAX_COUNTER) return ts
-  return { wallMs: ts.wallMs + Math.floor(ts.counter / (MAX_COUNTER + 1)), counter: ts.counter % (MAX_COUNTER + 1) }
+  return {
+    wallMs: ts.wallMs + Math.floor(ts.counter / (MAX_COUNTER + 1)),
+    counter: ts.counter % (MAX_COUNTER + 1),
+  }
 }
 
 /**
@@ -54,7 +57,7 @@ export class Hlc {
     this.last = carry(
       wall > this.last.wallMs
         ? { wallMs: wall, counter: 0 }
-        : { wallMs: this.last.wallMs, counter: this.last.counter + 1 },
+        : { wallMs: this.last.wallMs, counter: this.last.counter + 1 }
     )
     return this.last
   }

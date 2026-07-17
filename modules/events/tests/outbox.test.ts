@@ -95,7 +95,9 @@ for (const lane of LANES) {
     test('append sets published to false', async () => {
       await store.append(tx, [mockEnvelope('ev-1', 'test.event', 1)])
 
-      const rawResult = await db.query(`select published from ${lane.table} where id = $1`, ['ev-1'])
+      const rawResult = await db.query(`select published from ${lane.table} where id = $1`, [
+        'ev-1',
+      ])
       expect((rawResult.rows[0] as Record<string, unknown>).published).toBe(false)
     })
 
@@ -113,7 +115,7 @@ for (const lane of LANES) {
       ])
 
       const published: EventEnvelope[] = []
-      const count = await drainOutbox(store, async (e) => {
+      const count = await drainOutbox(store, async e => {
         published.push(e)
       })
 
@@ -122,13 +124,15 @@ for (const lane of LANES) {
       expect(published[0]!.id).toBe('ev-1')
       expect(published[1]!.id).toBe('ev-2')
 
-      const rawResult = await db.query(`select published from ${lane.table} where id = $1`, ['ev-1'])
+      const rawResult = await db.query(`select published from ${lane.table} where id = $1`, [
+        'ev-1',
+      ])
       expect((rawResult.rows[0] as Record<string, unknown>).published).toBe(true)
     })
 
     test('drainOutbox returns 0 if no unpublished events', async () => {
       const published: EventEnvelope[] = []
-      const count = await drainOutbox(store, async (e) => {
+      const count = await drainOutbox(store, async e => {
         published.push(e)
       })
 
@@ -140,12 +144,12 @@ for (const lane of LANES) {
       await store.append(tx, [mockEnvelope('ev-1', 'test.event', 1)])
 
       const published1: EventEnvelope[] = []
-      await drainOutbox(store, async (e) => {
+      await drainOutbox(store, async e => {
         published1.push(e)
       })
 
       const published2: EventEnvelope[] = []
-      await drainOutbox(store, async (e) => {
+      await drainOutbox(store, async e => {
         published2.push(e)
       })
 
@@ -172,7 +176,7 @@ for (const lane of LANES) {
       expect(rawNotPublished.rows).toHaveLength(1)
 
       const published: EventEnvelope[] = []
-      const count = await drainOutbox(store, async (e) => {
+      const count = await drainOutbox(store, async e => {
         published.push(e)
       })
 
@@ -192,7 +196,7 @@ for (const lane of LANES) {
       await store.append(tx, [e1, e2])
 
       const published: EventEnvelope[] = []
-      const count = await drainOutbox(lane.store(tx, 'org-a', 'br-a'), async (e) => {
+      const count = await drainOutbox(lane.store(tx, 'org-a', 'br-a'), async e => {
         published.push(e)
       })
 
@@ -201,7 +205,7 @@ for (const lane of LANES) {
 
       const rawRemaining = await db.query(
         `select * from ${lane.table} where published = false and org_id = $1`,
-        ['org-b'],
+        ['org-b']
       )
       expect(rawRemaining.rows).toHaveLength(1)
     })
@@ -215,7 +219,7 @@ for (const lane of LANES) {
       ])
 
       const published: EventEnvelope[] = []
-      await drainOutbox(store, async (e) => {
+      await drainOutbox(store, async e => {
         published.push(e)
       })
 
@@ -234,7 +238,7 @@ for (const lane of LANES) {
       await store.append(tx, [mockEnvelope('ev-complex', 'test.event', 1, complexPayload)])
 
       const published: EventEnvelope[] = []
-      const count = await drainOutbox(store, async (e) => {
+      const count = await drainOutbox(store, async e => {
         published.push(e)
       })
 
@@ -249,7 +253,7 @@ for (const lane of LANES) {
 
     test('concurrent drainers deliver each event exactly once (no N² fan-out)', async () => {
       const events = Array.from({ length: 8 }, (_, i) =>
-        mockEnvelope(`ev-${i + 1}`, 'sale.completed', i + 1),
+        mockEnvelope(`ev-${i + 1}`, 'sale.completed', i + 1)
       )
       await store.append(tx, events)
 
@@ -258,25 +262,25 @@ for (const lane of LANES) {
       const delivered: string[] = []
       const counts = await Promise.all(
         Array.from({ length: 8 }, () =>
-          drainOutbox(store, async (e) => {
-            await new Promise((r) => setTimeout(r, 1))
+          drainOutbox(store, async e => {
+            await new Promise(r => setTimeout(r, 1))
             delivered.push(e.id)
-          }),
-        ),
+          })
+        )
       )
 
       // The pre-lease drain delivered all 8 events to all 8 drainers: 64 deliveries, 8 per event.
       expect(delivered).toHaveLength(8)
       expect(new Set(delivered).size).toBe(8)
       for (const e of events) {
-        expect(delivered.filter((id) => id === e.id)).toHaveLength(1)
+        expect(delivered.filter(id => id === e.id)).toHaveLength(1)
       }
 
       // Exactly one drainer claims the batch; the losers claim nothing rather than redelivering it.
       expect(counts.reduce((a, b) => a + b, 0)).toBe(8)
 
       const remaining = await db.query(
-        `select count(*) as cnt from ${lane.table} where published = false`,
+        `select count(*) as cnt from ${lane.table} where published = false`
       )
       expect((remaining.rows[0] as Record<string, unknown>).cnt).toBe(0)
     })
@@ -287,17 +291,17 @@ for (const lane of LANES) {
       // Simulate a drainer killed between claim and mark: a live claim it will never release.
       await db.query(
         `update ${lane.table} set claimed_by = 'dead-drainer', lease_expires_at = $1 where id = 'ev-1'`,
-        [new Date(Date.now() + 60_000).toISOString()],
+        [new Date(Date.now() + 60_000).toISOString()]
       )
 
       // A live lease blocks reclaim, whatever leaseMs the reclaimer itself uses.
       const blocked: EventEnvelope[] = []
       const none = await drainOutbox(
         store,
-        async (e) => {
+        async e => {
           blocked.push(e)
         },
-        { leaseMs: 1 },
+        { leaseMs: 1 }
       )
       expect(none).toBe(0)
       expect(blocked).toHaveLength(0)
@@ -307,7 +311,7 @@ for (const lane of LANES) {
         new Date(Date.now() - 1_000).toISOString(),
       ])
       const recovered: EventEnvelope[] = []
-      const count = await drainOutbox(store, async (e) => {
+      const count = await drainOutbox(store, async e => {
         recovered.push(e)
       })
       expect(count).toBe(1)
@@ -333,7 +337,7 @@ for (const lane of LANES) {
       }
 
       const claims = await db.query(
-        `select id, lease_expires_at from ${lane.table} where published = false order by seq`,
+        `select id, lease_expires_at from ${lane.table} where published = false order by seq`
       )
       expect(claims.rows).toHaveLength(2)
       expect((claims.rows[0] as Record<string, unknown>).lease_expires_at).toBeNull() // ev-poison released
@@ -344,11 +348,11 @@ for (const lane of LANES) {
       try {
         await drainOutbox(
           store,
-          async (e) => {
+          async e => {
             attempted++
             await publish(e)
           },
-          { leaseMs: 600_000 },
+          { leaseMs: 600_000 }
         )
       } catch {
         // Expected
@@ -366,18 +370,18 @@ for (const lane of LANES) {
       // fails on ev-2 — driving A into its release path after it has already lost the batch.
       const drainA = drainOutbox(
         store,
-        async (e) => {
-          if (e.id === 'ev-1') await new Promise((r) => setTimeout(r, 150))
+        async e => {
+          if (e.id === 'ev-1') await new Promise(r => setTimeout(r, 150))
           if (e.id === 'ev-2') throw new Error('publish failed')
         },
-        { leaseMs: 50, drainerId: 'drainer-a' },
+        { leaseMs: 50, drainerId: 'drainer-a' }
       )
 
       // Drainer B legitimately reclaims the expired batch and takes a long lease on it.
-      await new Promise((r) => setTimeout(r, 80))
+      await new Promise(r => setTimeout(r, 80))
       await db.query(
         `update ${lane.table} set claimed_by = 'drainer-b', lease_expires_at = $1 where published = false`,
-        [new Date(Date.now() + 600_000).toISOString()],
+        [new Date(Date.now() + 600_000).toISOString()]
       )
 
       await drainA.catch(() => {}) // A fails on ev-2 and runs its release
@@ -385,14 +389,14 @@ for (const lane of LANES) {
       // A's release must not have freed B's claim: if it did, a third drainer would now
       // double-deliver the events B still has in flight.
       const rows = await db.query(
-        `select claimed_by, lease_expires_at from ${lane.table} where published = false`,
+        `select claimed_by, lease_expires_at from ${lane.table} where published = false`
       )
       expect(rows.rows).toHaveLength(1)
       expect((rows.rows[0] as Record<string, unknown>).claimed_by).toBe('drainer-b')
       expect((rows.rows[0] as Record<string, unknown>).lease_expires_at).not.toBeNull()
 
       const stolen: EventEnvelope[] = []
-      const count = await drainOutbox(store, async (e) => {
+      const count = await drainOutbox(store, async e => {
         stolen.push(e)
       })
       expect(count).toBe(0)
@@ -430,7 +434,7 @@ for (const lane of LANES) {
       // Second drain: ev-1 won't be re-published (already marked), poison fails again
       let publishAttempt2 = 0
       try {
-        await drainOutbox(store, async (env) => {
+        await drainOutbox(store, async env => {
           publishAttempt2++
           if (env.id === 'ev-poison') throw new Error('poison event')
         })
@@ -500,19 +504,16 @@ describe('the OutboxStore seam', () => {
 
   test('the drain works against a store with no database behind it', async () => {
     const store = memoryStore()
-    await store.append(store, [
-      mockEnvelope('ev-2', 'test', 2),
-      mockEnvelope('ev-1', 'test', 1),
-    ])
+    await store.append(store, [mockEnvelope('ev-2', 'test', 2), mockEnvelope('ev-1', 'test', 1)])
 
     const published: EventEnvelope[] = []
-    const count = await drainOutbox(store, async (e) => {
+    const count = await drainOutbox(store, async e => {
       published.push(e)
     })
 
     expect(count).toBe(2)
-    expect(published.map((e) => e.id)).toEqual(['ev-1', 'ev-2']) // drain sorted, store did not
-    expect([...store.rows.values()].every((r) => r.published)).toBe(true)
+    expect(published.map(e => e.id)).toEqual(['ev-1', 'ev-2']) // drain sorted, store did not
+    expect([...store.rows.values()].every(r => r.published)).toBe(true)
   })
 
   test('poison isolation and claim release hold for a foreign store too', async () => {
@@ -526,10 +527,10 @@ describe('the OutboxStore seam', () => {
     try {
       await drainOutbox(
         store,
-        async (e) => {
+        async e => {
           if (e.id === 'ev-poison') throw new Error('poison event')
         },
-        { leaseMs: 600_000 },
+        { leaseMs: 600_000 }
       )
     } catch {
       // Expected

@@ -65,7 +65,7 @@ function mockEnvelope(id: string, seq: number): EventEnvelope {
  */
 const CRASH_LEASE_MS = 500
 test('crash recovery: real SIGKILL proves durability + per-event mark isolation', async () => {
-  const dbDir = await import('os').then((os) => path.join(os.tmpdir(), `sigkill-test-${Date.now()}`))
+  const dbDir = await import('os').then(os => path.join(os.tmpdir(), `sigkill-test-${Date.now()}`))
   const dbPath = path.join(dbDir, 'crash.db')
   const deliveryLogFile = path.join(dbDir, 'deliveries.txt')
 
@@ -87,18 +87,18 @@ test('crash recovery: real SIGKILL proves durability + per-event mark isolation'
     const workerScript = path.join(__dirname, 'fixtures/drain-worker.ts')
     const worker1 = Bun.spawn(
       ['bun', 'run', workerScript, dbPath, deliveryLogFile, '2', String(CRASH_LEASE_MS)], // SIGKILL after event 2
-      { stdio: ['ignore', 'pipe', 'pipe'] },
+      { stdio: ['ignore', 'pipe', 'pipe'] }
     )
 
     // Wait for worker to be killed (it will wait forever at maxEventCount)
-    await new Promise((resolve) => setTimeout(resolve, 500))
+    await new Promise(resolve => setTimeout(resolve, 500))
 
     // Force SIGKILL
     worker1.kill(9)
     const exit1 = await worker1.exited
 
     // Give file I/O time to flush
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await new Promise(resolve => setTimeout(resolve, 100))
 
     // Check delivery log: should have 1-2 event IDs (depends on exact timing)
     const deliveriesAfterKill = fs
@@ -113,27 +113,23 @@ test('crash recovery: real SIGKILL proves durability + per-event mark isolation'
 
     // Wait out the killed worker's lease: it died holding a claim it can never release, so until
     // the lease expires a restarted drain correctly refuses to touch its batch.
-    await new Promise((resolve) => setTimeout(resolve, CRASH_LEASE_MS + 300))
+    await new Promise(resolve => setTimeout(resolve, CRASH_LEASE_MS + 300))
 
     // Restart drain in-process to completion
     const db2 = new PGlite(dbPath)
     const deliveredAfter = new Set<string>()
     await drainOutbox(
       pgOutboxStore(createExecutor(db2), 'org-crash-test', 'br-crash-test'),
-      async (e) => {
+      async e => {
         deliveredAfter.add(e.id)
         // Append to log for final verification
         fs.appendFileSync(deliveryLogFile, `${e.id}\n`)
-      },
+      }
     )
     await db2.close()
 
     // Verify final state
-    const finalLog = fs
-      .readFileSync(deliveryLogFile, 'utf-8')
-      .trim()
-      .split('\n')
-      .filter(Boolean)
+    const finalLog = fs.readFileSync(deliveryLogFile, 'utf-8').trim().split('\n').filter(Boolean)
 
     // Count occurrences: each event should appear in final log
     const occurrences: Record<string, number> = {}
@@ -154,7 +150,7 @@ test('crash recovery: real SIGKILL proves durability + per-event mark isolation'
     // Verify DB final state: all marked as published
     const db3 = new PGlite(dbPath)
     const remainingUnpublished = await db3.query(
-      'select count(*) as cnt from event_outbox where published = false',
+      'select count(*) as cnt from event_outbox where published = false'
     )
     expect(remainingUnpublished.rows[0].cnt).toBe(0)
     await db3.close()
@@ -170,7 +166,7 @@ test('crash recovery: real SIGKILL proves durability + per-event mark isolation'
  * Verifies poison event isolation: one failing event halts progress, earlier events stay marked.
  */
 test('crash recovery: throw-based crash simulates poison event halt', async () => {
-  const dbDir = await import('os').then((os) => path.join(os.tmpdir(), `throw-crash-${Date.now()}`))
+  const dbDir = await import('os').then(os => path.join(os.tmpdir(), `throw-crash-${Date.now()}`))
   const dbPath = path.join(dbDir, 'crash.db')
 
   if (!fs.existsSync(dbDir)) fs.mkdirSync(dbDir, { recursive: true })
@@ -181,11 +177,7 @@ test('crash recovery: throw-based crash simulates poison event halt', async () =
     await db.query(EventOutboxDDL)
     await db.query(EventOutboxIndexDDL)
 
-    const events = [
-      mockEnvelope('ev-1', 1),
-      mockEnvelope('ev-poison', 2),
-      mockEnvelope('ev-3', 3),
-    ]
+    const events = [mockEnvelope('ev-1', 1), mockEnvelope('ev-poison', 2), mockEnvelope('ev-3', 3)]
     await pgOutboxStore(tx, 'org-crash-test', 'br-crash-test').append(tx, events)
     await db.close()
 
@@ -196,10 +188,10 @@ test('crash recovery: throw-based crash simulates poison event halt', async () =
     try {
       await drainOutbox(
         pgOutboxStore(createExecutor(db2), 'org-crash-test', 'br-crash-test'),
-        async (e) => {
+        async e => {
           if (e.id === 'ev-poison') throw new Error('poison')
           publishedIds1.push(e.id)
-        },
+        }
       )
     } catch (e) {
       // Expected: drain halts on poison
@@ -223,10 +215,10 @@ test('crash recovery: throw-based crash simulates poison event halt', async () =
     try {
       await drainOutbox(
         pgOutboxStore(createExecutor(db4), 'org-crash-test', 'br-crash-test'),
-        async (e) => {
+        async e => {
           if (e.id === 'ev-poison') throw new Error('poison')
           publishedIds2.push(e.id)
-        },
+        }
       )
     } catch (e) {
       // Expected

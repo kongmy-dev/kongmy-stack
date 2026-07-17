@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from 'zod'
 
 /**
  * ADR-0004 & ADR-0009: Error envelope & codes
@@ -15,42 +15,42 @@ import { z } from "zod";
 export const errorCode = z
   .enum([
     // Validation errors (4xx)
-    "VALIDATION_ERROR",
-    "INVALID_REQUEST",
-    "MALFORMED_INPUT",
-    "MISSING_FIELD",
+    'VALIDATION_ERROR',
+    'INVALID_REQUEST',
+    'MALFORMED_INPUT',
+    'MISSING_FIELD',
 
     // Authentication/Authorization (401/403)
-    "UNAUTHORIZED",
-    "FORBIDDEN",
-    "INSUFFICIENT_PERMISSIONS",
-    "SESSION_EXPIRED",
+    'UNAUTHORIZED',
+    'FORBIDDEN',
+    'INSUFFICIENT_PERMISSIONS',
+    'SESSION_EXPIRED',
 
     // Resource errors (404/409/410)
-    "NOT_FOUND",
-    "RESOURCE_EXISTS",
-    "CONFLICT",
-    "GONE",
+    'NOT_FOUND',
+    'RESOURCE_EXISTS',
+    'CONFLICT',
+    'GONE',
 
     // Business logic (400/422)
-    "INVALID_STATE",
-    "INVALID_OPERATION",
-    "BUSINESS_RULE_VIOLATION",
-    "DOCUMENT_IMMUTABLE",
+    'INVALID_STATE',
+    'INVALID_OPERATION',
+    'BUSINESS_RULE_VIOLATION',
+    'DOCUMENT_IMMUTABLE',
 
     // Rate limiting & quotas (429/507)
-    "RATE_LIMITED",
-    "QUOTA_EXCEEDED",
+    'RATE_LIMITED',
+    'QUOTA_EXCEEDED',
 
     // Server errors (5xx)
-    "INTERNAL_ERROR",
-    "SERVICE_UNAVAILABLE",
-    "TIMEOUT",
-    "DATABASE_ERROR",
+    'INTERNAL_ERROR',
+    'SERVICE_UNAVAILABLE',
+    'TIMEOUT',
+    'DATABASE_ERROR',
   ])
-  .describe("Machine-readable error code in SCREAMING_SNAKE format");
+  .describe('Machine-readable error code in SCREAMING_SNAKE format')
 
-export type ErrorCode = z.infer<typeof errorCode>;
+export type ErrorCode = z.infer<typeof errorCode>
 
 // ============================================================================
 // Validation Error Details
@@ -62,13 +62,13 @@ export type ErrorCode = z.infer<typeof errorCode>;
  */
 export const validationErrorDetail = z
   .object({
-    field: z.string().describe("Form field name or JSON path"),
-    message: z.string().describe("User-friendly validation message"),
-    code: z.string().optional().describe("Machine-readable error subcode"),
+    field: z.string().describe('Form field name or JSON path'),
+    message: z.string().describe('User-friendly validation message'),
+    code: z.string().optional().describe('Machine-readable error subcode'),
   })
-  .describe("Field-level validation error detail");
+  .describe('Field-level validation error detail')
 
-export type ValidationErrorDetail = z.infer<typeof validationErrorDetail>;
+export type ValidationErrorDetail = z.infer<typeof validationErrorDetail>
 
 // ============================================================================
 // Error Envelope (HTTP & MCP)
@@ -81,20 +81,17 @@ export type ValidationErrorDetail = z.infer<typeof validationErrorDetail>;
  */
 export const errorEnvelope = z
   .object({
-    code: errorCode.describe("Machine-readable error code (SCREAMING_SNAKE)"),
-    message: z.string().describe("English debug message (not for UI display)"),
+    code: errorCode.describe('Machine-readable error code (SCREAMING_SNAKE)'),
+    message: z.string().describe('English debug message (not for UI display)'),
     details: z
       .array(validationErrorDetail)
       .optional()
-      .describe("Array of field-level validation errors"),
-    traceId: z
-      .string()
-      .optional()
-      .describe("Request trace ID for server-side debugging"),
+      .describe('Array of field-level validation errors'),
+    traceId: z.string().optional().describe('Request trace ID for server-side debugging'),
   })
-  .describe("Standard error response envelope");
+  .describe('Standard error response envelope')
 
-export type ErrorEnvelope = z.infer<typeof errorEnvelope>;
+export type ErrorEnvelope = z.infer<typeof errorEnvelope>
 
 /**
  * HTTP error response wrapper
@@ -102,11 +99,11 @@ export type ErrorEnvelope = z.infer<typeof errorEnvelope>;
  */
 export const httpErrorResponse = z
   .object({
-    error: errorEnvelope.describe("Error details"),
+    error: errorEnvelope.describe('Error details'),
   })
-  .describe("HTTP error response wrapper");
+  .describe('HTTP error response wrapper')
 
-export type HttpErrorResponse = z.infer<typeof httpErrorResponse>;
+export type HttpErrorResponse = z.infer<typeof httpErrorResponse>
 
 // ============================================================================
 // HTTP Status → Error Code Mapping

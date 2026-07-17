@@ -15,29 +15,25 @@
  *   - Other errors → toast (summary shown)
  */
 
-import { UseFormSetError } from "react-hook-form";
-import { ApiError } from "./api";
+import { UseFormSetError } from 'react-hook-form'
+import { ApiError } from './api'
 
 export function isValidationError(
   err: unknown
 ): err is ApiError & { details: Record<string, unknown> } {
-  return (
-    err instanceof ApiError &&
-    err.code === "VALIDATION_ERROR" &&
-    !!err.details
-  );
+  return err instanceof ApiError && err.code === 'VALIDATION_ERROR' && !!err.details
 }
 
 function fieldMessages(details: Record<string, unknown>): Record<string, string> {
-  const out: Record<string, string> = {};
+  const out: Record<string, string> = {}
   for (const [field, messages] of Object.entries(details)) {
     if (Array.isArray(messages) && messages.length > 0) {
-      out[field] = String(messages[0]);
-    } else if (typeof messages === "string") {
-      out[field] = messages;
+      out[field] = String(messages[0])
+    } else if (typeof messages === 'string') {
+      out[field] = messages
     }
   }
-  return out;
+  return out
 }
 
 /**
@@ -50,19 +46,19 @@ export function mapValidationErrorToForm<T extends Record<string, unknown>>(
   setError: UseFormSetError<T>
 ): string | null {
   if (!err.details) {
-    return err.message;
+    return err.message
   }
 
-  const mapped = fieldMessages(err.details);
+  const mapped = fieldMessages(err.details)
   for (const [field, message] of Object.entries(mapped)) {
     // Type assertion: setError accepts field names dynamically
     setError(field as Parameters<UseFormSetError<T>>[0], {
-      type: "server",
+      type: 'server',
       message,
-    });
+    })
   }
 
-  return Object.keys(mapped).length > 0 ? null : err.message;
+  return Object.keys(mapped).length > 0 ? null : err.message
 }
 
 /**
@@ -70,25 +66,23 @@ export function mapValidationErrorToForm<T extends Record<string, unknown>>(
  * Returns {toastMessage?: string, formErrors?: Record<string, string>}
  */
 export function parseApiError(err: unknown): {
-  toastMessage?: string | undefined;
-  formErrors?: Record<string, string> | undefined;
+  toastMessage?: string | undefined
+  formErrors?: Record<string, string> | undefined
 } {
   if (!(err instanceof ApiError)) {
     return {
-      toastMessage:
-        err instanceof Error ? err.message : "An unexpected error occurred",
-    };
+      toastMessage: err instanceof Error ? err.message : 'An unexpected error occurred',
+    }
   }
 
   if (!isValidationError(err)) {
-    return { toastMessage: err.message };
+    return { toastMessage: err.message }
   }
 
-  const formErrors = err.details ? fieldMessages(err.details) : {};
+  const formErrors = err.details ? fieldMessages(err.details) : {}
 
   return {
-    toastMessage:
-      Object.keys(formErrors).length === 0 ? err.message : undefined,
+    toastMessage: Object.keys(formErrors).length === 0 ? err.message : undefined,
     formErrors: Object.keys(formErrors).length > 0 ? formErrors : undefined,
-  };
+  }
 }

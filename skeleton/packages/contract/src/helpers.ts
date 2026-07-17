@@ -1,5 +1,5 @@
-import { z } from "zod";
-import { ErrorCode } from "./errors.js";
+import { z } from 'zod'
+import { ErrorCode } from './errors.js'
 
 /**
  * ADR-0004: Contract helpers (the enforcement surface)
@@ -37,21 +37,18 @@ export const paginationQuery = z
       .min(1)
       .max(100)
       .default(20)
-      .describe("Items per page (1–100, default 20)"),
+      .describe('Items per page (1–100, default 20)'),
     offset: z
       .number()
       .int()
       .nonnegative()
       .default(0)
-      .describe("Offset for pagination (0-based, default 0)"),
-    sort: z
-      .string()
-      .optional()
-      .describe("Sort key: 'fieldName:asc' or 'fieldName:desc'"),
+      .describe('Offset for pagination (0-based, default 0)'),
+    sort: z.string().optional().describe("Sort key: 'fieldName:asc' or 'fieldName:desc'"),
   })
-  .describe("Pagination query: limit/offset/sort (final names, propagate everywhere)");
+  .describe('Pagination query: limit/offset/sort (final names, propagate everywhere)')
 
-export type PaginationQuery = z.infer<typeof paginationQuery>;
+export type PaginationQuery = z.infer<typeof paginationQuery>
 
 /**
  * Pagination metadata in list responses
@@ -59,14 +56,14 @@ export type PaginationQuery = z.infer<typeof paginationQuery>;
  */
 export const paginationMeta = z
   .object({
-    limit: z.number().int().min(1).describe("Items per page"),
-    offset: z.number().int().nonnegative().describe("Current offset"),
-    total: z.number().int().nonnegative().describe("Total count"),
-    hasMore: z.boolean().describe("Whether more items exist"),
+    limit: z.number().int().min(1).describe('Items per page'),
+    offset: z.number().int().nonnegative().describe('Current offset'),
+    total: z.number().int().nonnegative().describe('Total count'),
+    hasMore: z.boolean().describe('Whether more items exist'),
   })
-  .describe("Pagination metadata in list responses");
+  .describe('Pagination metadata in list responses')
 
-export type PaginationMeta = z.infer<typeof paginationMeta>;
+export type PaginationMeta = z.infer<typeof paginationMeta>
 
 /**
  * List response envelope: data + meta
@@ -75,10 +72,10 @@ export type PaginationMeta = z.infer<typeof paginationMeta>;
 export function listResponse<T extends z.ZodType>(schema: T) {
   return z
     .object({
-      data: z.array(schema).describe("Array of resources"),
-      meta: paginationMeta.describe("Pagination metadata"),
+      data: z.array(schema).describe('Array of resources'),
+      meta: paginationMeta.describe('Pagination metadata'),
     })
-    .describe("List response envelope: data + meta (bare object for single resources only)");
+    .describe('List response envelope: data + meta (bare object for single resources only)')
 }
 
 // ============================================================================
@@ -88,7 +85,7 @@ export function listResponse<T extends z.ZodType>(schema: T) {
 /**
  * HTTP method
  */
-type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 /**
  * Route metadata: emitted by resource()/action() helpers
@@ -96,15 +93,15 @@ type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
  * NO Hono/adapter-specific fields; this is the data layer.
  */
 export interface RouteMetadata {
-  method: HttpMethod;
-  path: string;
-  summary?: string | undefined;
-  description?: string | undefined;
-  inputSchema?: z.ZodType | undefined;
-  outputSchema: z.ZodType;
-  errorCodes?: ErrorCode[] | undefined;
-  requiresAuth?: boolean | undefined;
-  operationId?: string | undefined;
+  method: HttpMethod
+  path: string
+  summary?: string | undefined
+  description?: string | undefined
+  inputSchema?: z.ZodType | undefined
+  outputSchema: z.ZodType
+  errorCodes?: ErrorCode[] | undefined
+  requiresAuth?: boolean | undefined
+  operationId?: string | undefined
 }
 
 // ============================================================================
@@ -119,10 +116,10 @@ export interface RouteMetadata {
  * The permission vocabulary cannot drift from the API because it IS the API.
  */
 
-export type PermissionId = `${string}:${string}`;
+export type PermissionId = `${string}:${string}`
 
 function derivePermissionId(resource: string, verb: string): PermissionId {
-  return `${resource}:${verb}` as PermissionId;
+  return `${resource}:${verb}` as PermissionId
 }
 
 // ============================================================================
@@ -135,10 +132,10 @@ function derivePermissionId(resource: string, verb: string): PermissionId {
  * No transport binding here; MCP seam wraps this in handlers
  */
 export interface ToolResult<T = unknown> {
-  ok: boolean;
-  summary: string;
-  data?: T;
-  traceId?: string;
+  ok: boolean
+  summary: string
+  data?: T
+  traceId?: string
 }
 
 /**
@@ -146,12 +143,12 @@ export interface ToolResult<T = unknown> {
  * Consumed by: T5 registry.execute(), MCP tool registration
  */
 export interface ToolDescriptor {
-  name: string;
-  description: string;
-  category: "read" | "write" | "admin";
-  inputSchema: z.ZodType;
-  requiresAuth: boolean;
-  permissionId: PermissionId;
+  name: string
+  description: string
+  category: 'read' | 'write' | 'admin'
+  inputSchema: z.ZodType
+  requiresAuth: boolean
+  permissionId: PermissionId
 }
 
 // ============================================================================
@@ -159,29 +156,29 @@ export interface ToolDescriptor {
 // ============================================================================
 
 export interface ResourceOptions {
-  name: string;
-  summary?: string;
-  description?: string;
-  listSchema: z.ZodType;
-  getSchema: z.ZodType;
-  createSchema: z.ZodType;
-  updateSchema: z.ZodType;
-  errorCodes?: ErrorCode[];
+  name: string
+  summary?: string
+  description?: string
+  listSchema: z.ZodType
+  getSchema: z.ZodType
+  createSchema: z.ZodType
+  updateSchema: z.ZodType
+  errorCodes?: ErrorCode[]
 }
 
 export interface ResourceContract {
-  name: string;
-  listRoute: RouteMetadata;
-  getRoute: RouteMetadata;
-  createRoute: RouteMetadata;
-  updateRoute: RouteMetadata;
-  deleteRoute: RouteMetadata;
+  name: string
+  listRoute: RouteMetadata
+  getRoute: RouteMetadata
+  createRoute: RouteMetadata
+  updateRoute: RouteMetadata
+  deleteRoute: RouteMetadata
   permissions: {
-    read: PermissionId;
-    create: PermissionId;
-    update: PermissionId;
-    delete: PermissionId;
-  };
+    read: PermissionId
+    create: PermissionId
+    update: PermissionId
+    delete: PermissionId
+  }
 }
 
 /**
@@ -205,17 +202,13 @@ export interface ResourceContract {
  *   - invoice:delete (DELETE /invoices/:id)
  */
 export function resource(opts: ResourceOptions): ResourceContract {
-  const basePath = `/${opts.name.toLowerCase()}s`;
-  const errorCodes = opts.errorCodes || [
-    "NOT_FOUND",
-    "UNAUTHORIZED",
-    "FORBIDDEN",
-  ];
+  const basePath = `/${opts.name.toLowerCase()}s`
+  const errorCodes = opts.errorCodes || ['NOT_FOUND', 'UNAUTHORIZED', 'FORBIDDEN']
 
   return {
     name: opts.name,
     listRoute: {
-      method: "GET",
+      method: 'GET',
       path: basePath,
       summary: `List ${opts.name}s`,
       description: opts.description,
@@ -226,7 +219,7 @@ export function resource(opts: ResourceOptions): ResourceContract {
       operationId: `list_${opts.name}s`,
     },
     getRoute: {
-      method: "GET",
+      method: 'GET',
       path: `${basePath}/:id`,
       summary: `Get ${opts.name}`,
       description: opts.description,
@@ -236,22 +229,18 @@ export function resource(opts: ResourceOptions): ResourceContract {
       operationId: `get_${opts.name}`,
     },
     createRoute: {
-      method: "POST",
+      method: 'POST',
       path: basePath,
       summary: `Create ${opts.name}`,
       description: opts.description,
       inputSchema: opts.createSchema,
       outputSchema: opts.getSchema,
-      errorCodes: [
-        ...errorCodes,
-        "VALIDATION_ERROR",
-        "BUSINESS_RULE_VIOLATION",
-      ],
+      errorCodes: [...errorCodes, 'VALIDATION_ERROR', 'BUSINESS_RULE_VIOLATION'],
       requiresAuth: true,
       operationId: `create_${opts.name}`,
     },
     updateRoute: {
-      method: "PUT",
+      method: 'PUT',
       path: `${basePath}/:id`,
       summary: `Update ${opts.name}`,
       description: opts.description,
@@ -259,41 +248,35 @@ export function resource(opts: ResourceOptions): ResourceContract {
       outputSchema: opts.getSchema,
       errorCodes: [
         ...errorCodes,
-        "VALIDATION_ERROR",
-        "BUSINESS_RULE_VIOLATION",
-        "CONFLICT",
-        "DOCUMENT_IMMUTABLE",
+        'VALIDATION_ERROR',
+        'BUSINESS_RULE_VIOLATION',
+        'CONFLICT',
+        'DOCUMENT_IMMUTABLE',
       ],
       requiresAuth: true,
       operationId: `update_${opts.name}`,
     },
     deleteRoute: {
-      method: "DELETE",
+      method: 'DELETE',
       path: `${basePath}/:id`,
       summary: `Delete ${opts.name}`,
       description: opts.description,
       outputSchema: z
         .object({
-          success: z
-            .boolean()
-            .describe("Whether deletion succeeded"),
+          success: z.boolean().describe('Whether deletion succeeded'),
         })
-        .describe("Deletion response"),
-      errorCodes: [
-        ...errorCodes,
-        "CONFLICT",
-        "DOCUMENT_IMMUTABLE",
-      ],
+        .describe('Deletion response'),
+      errorCodes: [...errorCodes, 'CONFLICT', 'DOCUMENT_IMMUTABLE'],
       requiresAuth: true,
       operationId: `delete_${opts.name}`,
     },
     permissions: {
-      read: derivePermissionId(opts.name, "read"),
-      create: derivePermissionId(opts.name, "create"),
-      update: derivePermissionId(opts.name, "update"),
-      delete: derivePermissionId(opts.name, "delete"),
+      read: derivePermissionId(opts.name, 'read'),
+      create: derivePermissionId(opts.name, 'create'),
+      update: derivePermissionId(opts.name, 'update'),
+      delete: derivePermissionId(opts.name, 'delete'),
     },
-  };
+  }
 }
 
 // ============================================================================
@@ -301,23 +284,23 @@ export function resource(opts: ResourceOptions): ResourceContract {
 // ============================================================================
 
 export interface ActionOptions {
-  name: string;
-  resource: string;
-  summary?: string;
-  description?: string;
-  inputSchema: z.ZodType;
-  outputSchema: z.ZodType;
-  category?: "read" | "write" | "admin";
-  errorCodes?: ErrorCode[];
-  autonomy?: "suggest" | "assist" | "auto";
+  name: string
+  resource: string
+  summary?: string
+  description?: string
+  inputSchema: z.ZodType
+  outputSchema: z.ZodType
+  category?: 'read' | 'write' | 'admin'
+  errorCodes?: ErrorCode[]
+  autonomy?: 'suggest' | 'assist' | 'auto'
 }
 
 export interface ActionContract {
-  name: string;
-  resource: string;
-  route: RouteMetadata;
-  tool: ToolDescriptor;
-  permission: PermissionId;
+  name: string
+  resource: string
+  route: RouteMetadata
+  tool: ToolDescriptor
+  permission: PermissionId
 }
 
 /**
@@ -341,49 +324,45 @@ export interface ActionContract {
  *   - MCP tool: send_invoice (ToolResult shape, summary written for LLM)
  */
 export function action(opts: ActionOptions): ActionContract {
-  const resourcePlural = opts.resource.toLowerCase() + "s";
-  const path = `/${resourcePlural}/:id/${opts.name}`;
-  const permId = derivePermissionId(opts.resource, opts.name);
+  const resourcePlural = opts.resource.toLowerCase() + 's'
+  const path = `/${resourcePlural}/:id/${opts.name}`
+  const permId = derivePermissionId(opts.resource, opts.name)
 
   return {
     name: opts.name,
     resource: opts.resource,
     route: {
-      method: "POST",
+      method: 'POST',
       path,
-      summary:
-        opts.summary ||
-        `Perform ${opts.name} on ${opts.resource}`,
+      summary: opts.summary || `Perform ${opts.name} on ${opts.resource}`,
       description: opts.description,
       inputSchema: opts.inputSchema,
       outputSchema: opts.outputSchema,
       errorCodes: opts.errorCodes || [
-        "NOT_FOUND",
-        "UNAUTHORIZED",
-        "FORBIDDEN",
-        "INVALID_STATE",
-        "BUSINESS_RULE_VIOLATION",
+        'NOT_FOUND',
+        'UNAUTHORIZED',
+        'FORBIDDEN',
+        'INVALID_STATE',
+        'BUSINESS_RULE_VIOLATION',
       ],
       requiresAuth: true,
       operationId: `${opts.name}_${opts.resource}`,
     },
     tool: {
       name: `${opts.name}_${opts.resource}`,
-      description:
-        opts.summary ||
-        `Perform ${opts.name} on ${opts.resource}`,
-      category: opts.category || "write",
+      description: opts.summary || `Perform ${opts.name} on ${opts.resource}`,
+      category: opts.category || 'write',
       inputSchema: opts.inputSchema,
       requiresAuth: true,
       permissionId: permId,
     },
     permission: permId,
-  };
+  }
 }
 
 // ============================================================================
 // Re-exports for convenience
 // ============================================================================
 
-export { errorEnvelope, errorCode } from "./errors.js";
-export type { ErrorEnvelope, ErrorCode } from "./errors.js";
+export { errorEnvelope, errorCode } from './errors.js'
+export type { ErrorEnvelope, ErrorCode } from './errors.js'

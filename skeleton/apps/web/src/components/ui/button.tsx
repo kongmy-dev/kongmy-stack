@@ -1,7 +1,7 @@
-import { Slot } from '@radix-ui/react-slot';
-import { cva, type VariantProps } from 'class-variance-authority';
-import { type ButtonHTMLAttributes, forwardRef, type ReactNode } from 'react';
-import { cn } from '@/lib/utils';
+import { Slot } from '@radix-ui/react-slot'
+import { cva, type VariantProps } from 'class-variance-authority'
+import { type ButtonHTMLAttributes, forwardRef, type ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
   'inline-flex cursor-pointer select-none items-center justify-center gap-2 font-sans font-semibold no-underline outline-none transition-all focus-visible:ring-(--color-focus-ring) focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
@@ -12,10 +12,8 @@ const buttonVariants = cva(
           'rounded-btn border-none bg-primary text-primary-foreground hover:bg-primary-hover',
         outline:
           'rounded-btn border-(--color-text-strong) border-[1.5px] bg-transparent text-(--color-text-strong) hover:bg-(--color-text-strong) hover:text-(--color-card-bg)',
-        ghost:
-          'rounded-btn border-none bg-transparent text-accent-text hover:bg-hover-overlay',
-        accent:
-          'rounded-btn border-none bg-accent text-primary hover:bg-accent-dark',
+        ghost: 'rounded-btn border-none bg-transparent text-accent-text hover:bg-hover-overlay',
+        accent: 'rounded-btn border-none bg-accent text-primary hover:bg-accent-dark',
         'on-dark-primary':
           'rounded-btn border-none bg-accent font-bold text-primary hover:bg-accent-dark',
         'on-dark-outline':
@@ -49,8 +47,8 @@ const buttonVariants = cva(
       variant: 'primary',
       size: 'default',
     },
-  },
-);
+  }
+)
 
 /** Icon / spinner sizing that tracks the button size so glyphs never look mismatched. */
 const iconSizeBySize: Record<string, string> = {
@@ -62,7 +60,7 @@ const iconSizeBySize: Record<string, string> = {
   'icon-sm': 'text-[16px]',
   icon: 'text-[20px]',
   'icon-lg': 'text-[24px]',
-};
+}
 
 const spinnerSizeBySize: Record<string, string> = {
   xs: 'size-3',
@@ -73,20 +71,20 @@ const spinnerSizeBySize: Record<string, string> = {
   'icon-sm': 'size-3.5',
   icon: 'size-4',
   'icon-lg': 'size-5',
-};
+}
 
 export interface ButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   /** Render as child element (e.g. <a>, router Link) */
-  asChild?: boolean;
+  asChild?: boolean
   /** Material Symbols icon name */
-  icon?: string;
+  icon?: string
   /** Which side of the label the icon sits on */
-  iconPosition?: 'start' | 'end';
+  iconPosition?: 'start' | 'end'
   /** Show loading spinner and disable interaction (sets aria-busy) */
-  loading?: boolean;
-  children?: ReactNode;
+  loading?: boolean
+  children?: ReactNode
 }
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -104,21 +102,18 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       disabled,
       ...props
     },
-    ref,
+    ref
   ) => {
-    const Comp = asChild ? Slot : 'button';
+    const Comp = asChild ? Slot : 'button'
     const iconEl =
       icon && !loading ? (
         <span
           aria-hidden="true"
-          className={cn(
-            'material-symbols-outlined',
-            iconSizeBySize[size ?? 'default'],
-          )}
+          className={cn('material-symbols-outlined', iconSizeBySize[size ?? 'default'])}
         >
           {icon}
         </span>
-      ) : null;
+      ) : null
 
     return (
       <Comp
@@ -137,7 +132,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 aria-hidden="true"
                 className={cn(
                   'inline-block animate-spin rounded-full border-2 border-current border-t-transparent',
-                  spinnerSizeBySize[size ?? 'default'],
+                  spinnerSizeBySize[size ?? 'default']
                 )}
               />
             )}
@@ -147,9 +142,9 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           </>
         )}
       </Comp>
-    );
-  },
-);
-Button.displayName = 'Button';
+    )
+  }
+)
+Button.displayName = 'Button'
 
-export { Button, buttonVariants };
+export { Button, buttonVariants }

@@ -15,13 +15,13 @@
  */
 
 export interface NotificationDraft {
-  id: string;
-  type: "email" | "telegram" | "lark";
-  recipient: string;
-  subject?: string | undefined;
-  body: string;
-  metadata?: Record<string, unknown> | undefined;
-  createdAt: string; // ISO-8601 UTC
+  id: string
+  type: 'email' | 'telegram' | 'lark'
+  recipient: string
+  subject?: string | undefined
+  body: string
+  metadata?: Record<string, unknown> | undefined
+  createdAt: string // ISO-8601 UTC
 }
 
 export interface Notifier {
@@ -30,22 +30,22 @@ export interface Notifier {
    * Autonomy gate: produce draft, let caller decide.
    */
   draft(input: {
-    type: "email" | "telegram" | "lark";
-    recipient: string;
-    subject?: string;
-    body: string;
-    metadata?: Record<string, unknown>;
-  }): Promise<NotificationDraft>;
+    type: 'email' | 'telegram' | 'lark'
+    recipient: string
+    subject?: string
+    body: string
+    metadata?: Record<string, unknown>
+  }): Promise<NotificationDraft>
 
   /**
    * Get draft history (for tests / audit).
    */
-  getDrafts(organizationId: string): NotificationDraft[];
+  getDrafts(organizationId: string): NotificationDraft[]
 
   /**
    * Clear all drafts (for test isolation).
    */
-  clearDrafts(): void;
+  clearDrafts(): void
 }
 
 /**
@@ -53,7 +53,7 @@ export interface Notifier {
  * Used during development and in tests.
  */
 export function inMemoryNotifier(): Notifier {
-  const drafts: Map<string, NotificationDraft[]> = new Map();
+  const drafts: Map<string, NotificationDraft[]> = new Map()
 
   return {
     async draft(input) {
@@ -67,25 +67,25 @@ export function inMemoryNotifier(): Notifier {
         body: input.body,
         metadata: input.metadata,
         createdAt: new Date().toISOString(),
-      };
+      }
 
       // We'd normally have organization context, but in this demo
       // we use a default key. In a real app, pass organizationId through ctx.
-      const key = "default_org";
+      const key = 'default_org'
       if (!drafts.has(key)) {
-        drafts.set(key, []);
+        drafts.set(key, [])
       }
-      drafts.get(key)!.push(draft);
+      drafts.get(key)!.push(draft)
 
-      return draft;
+      return draft
     },
 
     getDrafts(organizationId: string) {
-      return drafts.get(organizationId) || [];
+      return drafts.get(organizationId) || []
     },
 
     clearDrafts() {
-      drafts.clear();
+      drafts.clear()
     },
-  };
+  }
 }

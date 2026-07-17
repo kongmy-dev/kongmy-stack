@@ -21,7 +21,7 @@ import type {
   EnqueueOptions,
   WorkOptions,
   ScheduleOptions,
-} from "./queue.js";
+} from './queue.js'
 
 /**
  * Placeholder: CF Queues not yet implemented
@@ -31,17 +31,17 @@ export async function cfQueuesQueue(
   env: unknown // Cloudflare env object (typed when the Workers lane ships)
 ): Promise<Queue> {
   throw new Error(
-    "NotImplemented: CF Queues lane ships on first Workers deployment. " +
-      "For now, use pgbossQueue (PG or PGlite) for server and embedded. " +
-      "See docs/adr/0012-queue-pglite-lane.md for roadmap."
-  );
+    'NotImplemented: CF Queues lane ships on first Workers deployment. ' +
+      'For now, use pgbossQueue (PG or PGlite) for server and embedded. ' +
+      'See docs/adr/0012-queue-pglite-lane.md for roadmap.'
+  )
 }
 
 /**
  * Stub: remind users that CF Queues is a future lane
  */
 export const cfQueuesNotImplementedError = new Error(
-  "CF Queues (Workers) lane not yet implemented. " +
-    "This is a deferred lane per ADR-0012 (Wave 2+ after first deployment). " +
-    "Use pgbossQueue for development and production on server/embedded."
-);
+  'CF Queues (Workers) lane not yet implemented. ' +
+    'This is a deferred lane per ADR-0012 (Wave 2+ after first deployment). ' +
+    'Use pgbossQueue for development and production on server/embedded.'
+)

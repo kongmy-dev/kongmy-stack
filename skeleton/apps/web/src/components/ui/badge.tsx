@@ -1,7 +1,7 @@
-import { Slot } from '@radix-ui/react-slot';
-import { cva, type VariantProps } from 'class-variance-authority';
-import { forwardRef, type HTMLAttributes } from 'react';
-import { cn } from '@/lib/utils';
+import { Slot } from '@radix-ui/react-slot'
+import { cva, type VariantProps } from 'class-variance-authority'
+import { forwardRef, type HTMLAttributes } from 'react'
+import { cn } from '@/lib/utils'
 
 const badgeVariants = cva(
   'inline-flex items-center gap-1.5 rounded-full font-sans font-semibold uppercase tracking-[0.04em] transition-colors',
@@ -28,28 +28,22 @@ const badgeVariants = cva(
       variant: 'default',
       size: 'default',
     },
-  },
-);
+  }
+)
 
 export interface BadgeProps
   extends HTMLAttributes<HTMLSpanElement>,
     VariantProps<typeof badgeVariants> {
   /** Render as child element (e.g. <a>, router Link) */
-  asChild?: boolean;
+  asChild?: boolean
 }
 
 const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : 'span';
-    return (
-      <Comp
-        ref={ref}
-        className={cn(badgeVariants({ variant, size }), className)}
-        {...props}
-      />
-    );
-  },
-);
-Badge.displayName = 'Badge';
+    const Comp = asChild ? Slot : 'span'
+    return <Comp ref={ref} className={cn(badgeVariants({ variant, size }), className)} {...props} />
+  }
+)
+Badge.displayName = 'Badge'
 
-export { Badge, badgeVariants };
+export { Badge, badgeVariants }

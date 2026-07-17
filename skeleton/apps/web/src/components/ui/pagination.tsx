@@ -1,44 +1,40 @@
-import { forwardRef, type HTMLAttributes, useMemo } from 'react';
-import { cn } from '@/lib/utils';
+import { forwardRef, type HTMLAttributes, useMemo } from 'react'
+import { cn } from '@/lib/utils'
 
 export interface PaginationProps extends HTMLAttributes<HTMLElement> {
   /** 1-indexed current page. */
-  currentPage: number;
+  currentPage: number
   /** Total number of pages. When ≤ 1, the component renders nothing. */
-  totalPages: number;
+  totalPages: number
   /** Fired when the user picks a page. Consumer owns state + data fetching. */
-  onPageChange: (page: number) => void;
+  onPageChange: (page: number) => void
   /**
    * Window of pages shown around the current page before ellipsis kicks
    * in. With siblings=1 the rendered list looks like: 1 … 4 5 6 … 12.
    */
-  siblings?: number;
+  siblings?: number
   /** Hide the prev / next arrow buttons. */
-  hideControls?: boolean;
+  hideControls?: boolean
 }
 
-type Item = number | 'ellipsis';
+type Item = number | 'ellipsis'
 
 /**
  * Build the visible page list: always show first + last, a window around
  * the current page, and ellipsis tokens between the windows. Returns
  * `'ellipsis'` for gaps to keep the rendering loop free of edge cases.
  */
-function buildPageList(
-  currentPage: number,
-  totalPages: number,
-  siblings: number,
-): Item[] {
-  const windowStart = Math.max(2, currentPage - siblings);
-  const windowEnd = Math.min(totalPages - 1, currentPage + siblings);
-  const items: Item[] = [1];
+function buildPageList(currentPage: number, totalPages: number, siblings: number): Item[] {
+  const windowStart = Math.max(2, currentPage - siblings)
+  const windowEnd = Math.min(totalPages - 1, currentPage + siblings)
+  const items: Item[] = [1]
 
-  if (windowStart > 2) items.push('ellipsis');
-  for (let i = windowStart; i <= windowEnd; i++) items.push(i);
-  if (windowEnd < totalPages - 1) items.push('ellipsis');
-  if (totalPages > 1) items.push(totalPages);
+  if (windowStart > 2) items.push('ellipsis')
+  for (let i = windowStart; i <= windowEnd; i++) items.push(i)
+  if (windowEnd < totalPages - 1) items.push('ellipsis')
+  if (totalPages > 1) items.push(totalPages)
 
-  return items;
+  return items
 }
 
 const Arrow = ({ direction }: { direction: 'left' | 'right' }) => (
@@ -52,10 +48,10 @@ const Arrow = ({ direction }: { direction: 'left' | 'right' }) => (
       fill="none"
     />
   </svg>
-);
+)
 
 const buttonClass =
-  'inline-flex items-center justify-center min-w-[32px] h-8 px-2 rounded-[var(--radius-btn)] font-sans text-sm font-medium cursor-pointer transition-colors border outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-1 disabled:opacity-40 disabled:cursor-not-allowed';
+  'inline-flex items-center justify-center min-w-[32px] h-8 px-2 rounded-[var(--radius-btn)] font-sans text-sm font-medium cursor-pointer transition-colors border outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-1 disabled:opacity-40 disabled:cursor-not-allowed'
 
 /**
  * Presentational pagination. Consumer owns `currentPage` state and the
@@ -64,28 +60,20 @@ const buttonClass =
  */
 const Pagination = forwardRef<HTMLElement, PaginationProps>(
   (
-    {
-      className,
-      currentPage,
-      totalPages,
-      onPageChange,
-      siblings = 1,
-      hideControls,
-      ...props
-    },
-    ref,
+    { className, currentPage, totalPages, onPageChange, siblings = 1, hideControls, ...props },
+    ref
   ) => {
     const pages = useMemo(
       () => buildPageList(currentPage, totalPages, siblings),
-      [currentPage, totalPages, siblings],
-    );
+      [currentPage, totalPages, siblings]
+    )
 
-    if (totalPages <= 1) return null;
+    if (totalPages <= 1) return null
 
     const go = (page: number) => {
-      if (page < 1 || page > totalPages || page === currentPage) return;
-      onPageChange(page);
-    };
+      if (page < 1 || page > totalPages || page === currentPage) return
+      onPageChange(page)
+    }
 
     return (
       <nav
@@ -102,7 +90,7 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
             aria-label="Go to previous page"
             className={cn(
               buttonClass,
-              'border-border bg-transparent text-foreground hover:bg-background',
+              'border-border bg-transparent text-foreground hover:bg-background'
             )}
           >
             <Arrow direction="left" />
@@ -128,12 +116,12 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
                 buttonClass,
                 item === currentPage
                   ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-transparent text-foreground hover:bg-background',
+                  : 'border-border bg-transparent text-foreground hover:bg-background'
               )}
             >
               {item}
             </button>
-          ),
+          )
         )}
         {!hideControls && (
           <button
@@ -143,16 +131,16 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
             aria-label="Go to next page"
             className={cn(
               buttonClass,
-              'border-border bg-transparent text-foreground hover:bg-background',
+              'border-border bg-transparent text-foreground hover:bg-background'
             )}
           >
             <Arrow direction="right" />
           </button>
         )}
       </nav>
-    );
-  },
-);
-Pagination.displayName = 'Pagination';
+    )
+  }
+)
+Pagination.displayName = 'Pagination'
 
-export { Pagination };
+export { Pagination }

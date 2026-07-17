@@ -9,21 +9,21 @@
  * 2. WITHOUT middleware in main.ts: /health lacks Cache-Control: no-store ✗
  */
 
-import { describe, it, expect } from "bun:test";
-import { createInMemoryAdapter } from "@kongmy-stack/db";
-import { createApp, env } from "../main.js";
+import { describe, it, expect } from 'bun:test'
+import { createInMemoryAdapter } from '@kongmy-stack/db'
+import { createApp, env } from '../main.js'
 
-describe("Cache Middleware Integration (via main.ts)", () => {
-  it("GET /health response has Cache-Control: no-store header (proves middleware is wired)", async () => {
-    const db = await createInMemoryAdapter();
-    const app = createApp({ db, env });
+describe('Cache Middleware Integration (via main.ts)', () => {
+  it('GET /health response has Cache-Control: no-store header (proves middleware is wired)', async () => {
+    const db = await createInMemoryAdapter()
+    const app = createApp({ db, env })
 
-    const response = await app.request("/health", {
-      headers: { "x-anonymous": "true" },
-    });
+    const response = await app.request('/health', {
+      headers: { 'x-anonymous': 'true' },
+    })
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(200)
     // THIS TEST MUST FAIL if cache middleware is removed from main.ts line 272
-    expect(response.headers.get("cache-control")).toBe("no-store");
-  });
-});
+    expect(response.headers.get('cache-control')).toBe('no-store')
+  })
+})

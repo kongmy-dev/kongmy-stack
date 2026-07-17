@@ -72,7 +72,7 @@ export interface ToolResult {
  * Enforces zod input schema validation and permission binding.
  */
 export function defineTool<Input extends z.ZodType>(
-  def: ToolDefinition<Input>,
+  def: ToolDefinition<Input>
 ): ToolDefinition<Input> {
   // Validate name format (snake_case, non-empty).
   if (!/^[a-z][a-z0-9_]*$/.test(def.name)) {

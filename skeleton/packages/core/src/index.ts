@@ -21,4 +21,4 @@ export {
   type ValidationDetails,
   type ErrorDetails,
   type ErrorEnvelope,
-} from "./app-error";
+} from './app-error'

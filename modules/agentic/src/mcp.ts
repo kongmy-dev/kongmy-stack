@@ -41,9 +41,13 @@ export function createMcpHandler(
   tools: ToolDefinition[],
   execute: (
     config: RegistryConfig,
-    req: ExecuteRequest,
+    req: ExecuteRequest
   ) => Promise<ToolResult & { data?: unknown }>,
-  getCtx: (req: Request) => Promise<{ config: RegistryConfig; tools: ToolDefinition[]; autonomy?: 'suggest' | 'assist' | 'auto' }>,
+  getCtx: (req: Request) => Promise<{
+    config: RegistryConfig
+    tools: ToolDefinition[]
+    autonomy?: 'suggest' | 'assist' | 'auto'
+  }>
 ): (req: Request) => Promise<Response> {
   return async (httpReq: Request): Promise<Response> => {
     try {
@@ -61,13 +65,17 @@ export function createMcpHandler(
 
       // Validate JSON-RPC 2.0 structure
       if (!jsonRpcReq.jsonrpc || jsonRpcReq.jsonrpc !== '2.0') {
-        return jsonRpcError((jsonRpcReq as JsonRpcRequest).id ?? null, -32600, 'Invalid Request: jsonrpc must be "2.0"')
+        return jsonRpcError(
+          (jsonRpcReq as JsonRpcRequest).id ?? null,
+          -32600,
+          'Invalid Request: jsonrpc must be "2.0"'
+        )
       }
       if (!jsonRpcReq.method || typeof jsonRpcReq.method !== 'string') {
         return jsonRpcError(
           jsonRpcReq.id ?? null,
           -32600,
-          'Invalid Request: method required and must be string',
+          'Invalid Request: method required and must be string'
         )
       }
 
@@ -91,10 +99,10 @@ export function createMcpHandler(
 
         case 'tools/list': {
           // Filter tools: only include those the caller can execute (authz.can).
-          const accessibleTools = contextTools.filter((tool) => config.authz.can(tool.permission))
+          const accessibleTools = contextTools.filter(tool => config.authz.can(tool.permission))
 
           // Derive JSON Schema from zod (v4 supports z.toJSONSchema()).
-          const toolsResponse = accessibleTools.map((tool) => {
+          const toolsResponse = accessibleTools.map(tool => {
             // Use zod v4's toJSONSchema() to derive schema from zod definition.
             const jsonSchema = (tool.inputSchema as any).toJSONSchema?.()
 
@@ -116,11 +124,11 @@ export function createMcpHandler(
             return jsonRpcError(
               jsonRpcReq.id ?? null,
               -32602,
-              'Invalid params: name (tool name) required',
+              'Invalid params: name (tool name) required'
             )
           }
 
-          const tool = contextTools.find((t) => t.name === toolName)
+          const tool = contextTools.find(t => t.name === toolName)
           if (!tool) {
             return jsonRpcError(jsonRpcReq.id ?? null, -32602, `Unknown tool: ${toolName}`)
           }
@@ -142,7 +150,11 @@ export function createMcpHandler(
         }
 
         default: {
-          return jsonRpcError(jsonRpcReq.id ?? null, -32601, `Method not found: ${jsonRpcReq.method}`)
+          return jsonRpcError(
+            jsonRpcReq.id ?? null,
+            -32601,
+            `Method not found: ${jsonRpcReq.method}`
+          )
         }
       }
     } catch (e) {
@@ -162,7 +174,7 @@ function jsonRpcOk(id: string | number | null, result: unknown): Response {
     {
       status: 200,
       headers: { 'content-type': 'application/json' },
-    },
+    }
   )
 }
 
@@ -176,7 +188,7 @@ function jsonRpcError(id: string | number | null, code: number, message: string)
     {
       status: 200,
       headers: { 'content-type': 'application/json' },
-    },
+    }
   )
 }
 

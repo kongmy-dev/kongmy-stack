@@ -10,22 +10,19 @@
  * Middleware inserted in main.ts early in the stack (after logger/cors).
  */
 
-import type { Context } from "hono";
-import type { AppBindings } from "../main.js";
+import type { Context } from 'hono'
+import type { AppBindings } from '../main.js'
 
 /**
  * Middleware: default all responses to Cache-Control: no-store.
  * This runs early in the middleware stack to set the default cache headers.
  */
 export function cacheControlMiddleware() {
-  return async (
-    ctx: Context<AppBindings>,
-    next: () => Promise<void>
-  ) => {
+  return async (ctx: Context<AppBindings>, next: () => Promise<void>) => {
     // Set default: no-store on all responses
-    ctx.header("Cache-Control", "no-store");
-    await next();
-  };
+    ctx.header('Cache-Control', 'no-store')
+    await next()
+  }
 }
 
 /**
@@ -45,9 +42,9 @@ export function cacheControlMiddleware() {
  */
 export function cacheable(ctx: Context<AppBindings>, seconds: number): void {
   if (seconds < 0) {
-    throw new Error("cacheable: max-age must be >= 0");
+    throw new Error('cacheable: max-age must be >= 0')
   }
-  ctx.header("Cache-Control", `public, max-age=${seconds}`);
+  ctx.header('Cache-Control', `public, max-age=${seconds}`)
 }
 
 /**
@@ -56,5 +53,5 @@ export function cacheable(ctx: Context<AppBindings>, seconds: number): void {
  * Rarely used; no-store is the safe default.
  */
 export function noCache(ctx: Context<AppBindings>): void {
-  ctx.header("Cache-Control", "no-cache");
+  ctx.header('Cache-Control', 'no-cache')
 }

@@ -119,10 +119,8 @@
      Shared so card hover-lift and transitions are consistent across
      consumers. `Card hoverable` uses --shadow-card-hover. */
   --shadow-sm: 0 1px 3px rgb(10, 25, 47, 0.06), 0 1px 2px rgb(10, 25, 47, 0.04);
-  --shadow-md:
-    0 4px 16px rgb(10, 25, 47, 0.08), 0 2px 6px rgb(10, 25, 47, 0.05);
-  --shadow-lg:
-    0 8px 32px rgb(10, 25, 47, 0.12), 0 4px 12px rgb(10, 25, 47, 0.07);
+  --shadow-md: 0 4px 16px rgb(10, 25, 47, 0.08), 0 2px 6px rgb(10, 25, 47, 0.05);
+  --shadow-lg: 0 8px 32px rgb(10, 25, 47, 0.12), 0 4px 12px rgb(10, 25, 47, 0.07);
   --shadow-card-hover: 0 8px 24px rgb(10, 25, 47, 0.12);
   --transition-fast: 150ms ease;
   --transition-base: 200ms ease;

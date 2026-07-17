@@ -15,8 +15,8 @@
  */
 
 export interface TenantScope {
-  org: string;
-  branch: string;
+  org: string
+  branch: string
 }
 
 /**
@@ -24,8 +24,8 @@ export interface TenantScope {
  * Enforces tenant isolation on all operations.
  */
 export interface ScopedRepo {
-  assertScope(entity: { organization_id: string; branch_id?: string }): void;
-  getScope(): TenantScope;
+  assertScope(entity: { organization_id: string; branch_id?: string }): void
+  getScope(): TenantScope
 }
 
 /**
@@ -43,32 +43,32 @@ export function withScope<RepoT extends Record<string, any>>(
 ): RepoT & ScopedRepo {
   const handler: ProxyHandler<RepoT> = {
     get(target, prop) {
-      const value = Reflect.get(target, prop);
+      const value = Reflect.get(target, prop)
 
-      if (prop === "assertScope") {
+      if (prop === 'assertScope') {
         return (entity: { organization_id: string; branch_id?: string }) => {
           if (entity.organization_id !== scope.org) {
             throw new Error(
               `Cross-tenant access violation: expected org ${scope.org}, got ${entity.organization_id}`
-            );
+            )
           }
           if (entity.branch_id && entity.branch_id !== scope.branch) {
             throw new Error(
               `Cross-branch access violation: expected branch ${scope.branch}, got ${entity.branch_id}`
-            );
+            )
           }
-        };
+        }
       }
 
-      if (prop === "getScope") {
-        return () => scope;
+      if (prop === 'getScope') {
+        return () => scope
       }
 
-      return value;
+      return value
     },
-  };
+  }
 
-  return new Proxy(repo, handler) as RepoT & ScopedRepo;
+  return new Proxy(repo, handler) as RepoT & ScopedRepo
 }
 
 /**
@@ -83,11 +83,11 @@ export function assertEntityInScope(
   if (entity.organization_id !== scope.org) {
     throw new Error(
       `Cross-tenant access violation: expected org ${scope.org}, got ${entity.organization_id}`
-    );
+    )
   }
   if (entity.branch_id && entity.branch_id !== scope.branch) {
     throw new Error(
       `Cross-branch access violation: expected branch ${scope.branch}, got ${entity.branch_id}`
-    );
+    )
   }
 }

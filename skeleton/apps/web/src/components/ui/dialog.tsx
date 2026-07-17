@@ -1,14 +1,14 @@
-import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { forwardRef, type ReactNode } from 'react';
-import { cn } from '@/lib/utils';
-import { Icon } from '@/components/ui/icon';
+import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { forwardRef, type ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+import { Icon } from '@/components/ui/icon'
 
 /* ─── Root ──────────────────────────────────────────────────────────── */
 
-const Dialog = DialogPrimitive.Root;
-const DialogTrigger = DialogPrimitive.Trigger;
-const DialogClose = DialogPrimitive.Close;
-const DialogPortal = DialogPrimitive.Portal;
+const Dialog = DialogPrimitive.Root
+const DialogTrigger = DialogPrimitive.Trigger
+const DialogClose = DialogPrimitive.Close
+const DialogPortal = DialogPrimitive.Portal
 
 /* ─── Overlay ───────────────────────────────────────────────────────── */
 
@@ -21,12 +21,12 @@ const DialogOverlay = forwardRef<
     className={cn(
       'fixed inset-0 z-1000 bg-primary/85 backdrop-blur-xs',
       'data-[state=closed]:animate-[fadeOut_150ms_ease] data-[state=open]:animate-[fadeIn_200ms_ease]',
-      className,
+      className
     )}
     {...props}
   />
-));
-DialogOverlay.displayName = 'DialogOverlay';
+))
+DialogOverlay.displayName = 'DialogOverlay'
 
 /* ─── Content ───────────────────────────────────────────────────────── */
 
@@ -34,23 +34,16 @@ const DialogContent = forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     /** Max width CSS value */
-    maxWidth?: string;
+    maxWidth?: string
     /** Hide the default close button */
-    hideClose?: boolean;
+    hideClose?: boolean
     /** Accessible label for the close button (override for i18n) */
-    closeLabel?: string;
+    closeLabel?: string
   }
 >(
   (
-    {
-      className,
-      children,
-      maxWidth = '800px',
-      hideClose = false,
-      closeLabel = 'Close',
-      ...props
-    },
-    ref,
+    { className, children, maxWidth = '800px', hideClose = false, closeLabel = 'Close', ...props },
+    ref
   ) => (
     <DialogPortal>
       <DialogOverlay />
@@ -62,7 +55,7 @@ const DialogContent = forwardRef<
           'rounded-md bg-(--color-card-bg) shadow-(--shadow-lg)',
           'data-[state=closed]:animate-[dialogOut_150ms_ease] data-[state=open]:animate-[dialogIn_200ms_ease]',
           'outline-none',
-          className,
+          className
         )}
         style={{ maxWidth }}
         {...props}
@@ -78,26 +71,25 @@ const DialogContent = forwardRef<
         )}
       </DialogPrimitive.Content>
     </DialogPortal>
-  ),
-);
-DialogContent.displayName = 'DialogContent';
+  )
+)
+DialogContent.displayName = 'DialogContent'
 
 /* ─── Header ────────────────────────────────────────────────────────── */
 
-const DialogHeader = forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn(
-      'flex items-center justify-between border-border border-b px-6 py-4',
-      className,
-    )}
-    {...props}
-  />
-));
-DialogHeader.displayName = 'DialogHeader';
+const DialogHeader = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+  ({ className, ...props }, ref) => (
+    <div
+      ref={ref}
+      className={cn(
+        'flex items-center justify-between border-border border-b px-6 py-4',
+        className
+      )}
+      {...props}
+    />
+  )
+)
+DialogHeader.displayName = 'DialogHeader'
 
 /* ─── Title ─────────────────────────────────────────────────────────── */
 
@@ -107,14 +99,11 @@ const DialogTitle = forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn(
-      'm-0 font-semibold font-serif text-(--color-text-strong) text-lg',
-      className,
-    )}
+    className={cn('m-0 font-semibold font-serif text-(--color-text-strong) text-lg', className)}
     {...props}
   />
-));
-DialogTitle.displayName = 'DialogTitle';
+))
+DialogTitle.displayName = 'DialogTitle'
 
 /* ─── Description ───────────────────────────────────────────────────── */
 
@@ -127,54 +116,45 @@ const DialogDescription = forwardRef<
     className={cn('mt-1 font-sans text-sm text-muted-foreground', className)}
     {...props}
   />
-));
-DialogDescription.displayName = 'DialogDescription';
+))
+DialogDescription.displayName = 'DialogDescription'
 
 /* ─── Body ──────────────────────────────────────────────────────────── */
 
-const DialogBody = forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn('flex-1 overflow-y-auto px-6 py-5', className)}
-    {...props}
-  />
-));
-DialogBody.displayName = 'DialogBody';
+const DialogBody = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+  ({ className, ...props }, ref) => (
+    <div ref={ref} className={cn('flex-1 overflow-y-auto px-6 py-5', className)} {...props} />
+  )
+)
+DialogBody.displayName = 'DialogBody'
 
 /* ─── Footer ────────────────────────────────────────────────────────── */
 
-const DialogFooter = forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn(
-      'flex justify-end gap-3 border-border border-t px-6 py-4',
-      className,
-    )}
-    {...props}
-  />
-));
-DialogFooter.displayName = 'DialogFooter';
+const DialogFooter = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+  ({ className, ...props }, ref) => (
+    <div
+      ref={ref}
+      className={cn('flex justify-end gap-3 border-border border-t px-6 py-4', className)}
+      {...props}
+    />
+  )
+)
+DialogFooter.displayName = 'DialogFooter'
 
 /* ─── ConfirmDialog (pre-composed) ──────────────────────────────────── */
 
 export interface ConfirmDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  message: string;
-  confirmLabel?: string;
-  cancelLabel?: string;
-  onConfirm: () => void;
-  onCancel?: () => void;
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: string
+  message: string
+  confirmLabel?: string
+  cancelLabel?: string
+  onConfirm: () => void
+  onCancel?: () => void
   /** Red confirm button */
-  isDanger?: boolean;
-  children?: ReactNode;
+  isDanger?: boolean
+  children?: ReactNode
 }
 
 function ConfirmDialog({
@@ -189,9 +169,9 @@ function ConfirmDialog({
   isDanger = false,
 }: ConfirmDialogProps) {
   const handleCancel = () => {
-    onCancel?.();
-    onOpenChange(false);
-  };
+    onCancel?.()
+    onOpenChange(false)
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -200,9 +180,7 @@ function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <DialogBody>
-          <p className="m-0 font-sans text-sm/relaxed text-muted-foreground">
-            {message}
-          </p>
+          <p className="m-0 font-sans text-sm/relaxed text-muted-foreground">{message}</p>
         </DialogBody>
         <DialogFooter>
           <button
@@ -213,14 +191,14 @@ function ConfirmDialog({
           </button>
           <button
             onClick={() => {
-              onConfirm();
-              onOpenChange(false);
+              onConfirm()
+              onOpenChange(false)
             }}
             className={cn(
               'cursor-pointer rounded-btn border-none px-5 py-2.5 font-medium font-sans text-sm text-primary-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-offset-2',
               isDanger
                 ? 'bg-error hover:bg-error-hover focus-visible:ring-error-ring'
-                : 'bg-primary hover:bg-primary-hover focus-visible:ring-(--color-focus-ring)',
+                : 'bg-primary hover:bg-primary-hover focus-visible:ring-(--color-focus-ring)'
             )}
           >
             {confirmLabel}
@@ -228,7 +206,7 @@ function ConfirmDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
+  )
 }
 
 export {
@@ -244,4 +222,4 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
-};
+}

@@ -42,7 +42,11 @@ export class UpcasterRegistry {
    * @returns this for chaining
    * @throws If fromVersion is invalid or an upcaster for this pair already exists
    */
-  register<From = unknown, To = unknown>(type: string, fromVersion: number, up: Upcaster<From, To>): this {
+  register<From = unknown, To = unknown>(
+    type: string,
+    fromVersion: number,
+    up: Upcaster<From, To>
+  ): this {
     if (!Number.isInteger(fromVersion) || fromVersion < 1) {
       throw new Error(`fromVersion must be a positive integer, got ${fromVersion}`)
     }

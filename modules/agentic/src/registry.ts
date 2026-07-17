@@ -40,7 +40,7 @@ export function createRegistry(tools: ToolDefinition[]) {
    */
   return async function execute<Out = unknown>(
     config: RegistryConfig,
-    req: ExecuteRequest,
+    req: ExecuteRequest
   ): Promise<ToolResult & { data?: Out }> {
     const tool = toolsByName.get(req.toolName)
     const timestamp = new Date().toISOString()
@@ -74,7 +74,7 @@ export function createRegistry(tools: ToolDefinition[]) {
         validationError = {
           code: 'VALIDATION_ERROR',
           message: 'Input validation failed',
-          details: (e as z.ZodError).issues.map((issue) => ({
+          details: (e as z.ZodError).issues.map(issue => ({
             path: issue.path.join('.'),
             code: issue.code,
             message: issue.message,

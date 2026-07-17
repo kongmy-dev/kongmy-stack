@@ -24,12 +24,12 @@
  * - Errors: { error: { code, message, details } } + requestId
  */
 
-import { createRoute } from "@hono/zod-openapi";
-import { z } from "zod";
-import { ValidationError } from "@kongmy-stack/core";
-import { generateId } from "@kongmy-stack/db";
-import type { ResourceContract } from "@kongmy-stack/contract";
-import type { AppBindings } from "../main.js";
+import { createRoute } from '@hono/zod-openapi'
+import { z } from 'zod'
+import { ValidationError } from '@kongmy-stack/core'
+import { generateId } from '@kongmy-stack/db'
+import type { ResourceContract } from '@kongmy-stack/contract'
+import type { AppBindings } from '../main.js'
 
 /**
  * Service handler signatures (compile-time contract).
@@ -37,27 +37,20 @@ import type { AppBindings } from "../main.js";
  */
 export interface ResourceServiceHandlers {
   list(
-    ctx: AppBindings["Variables"],
+    ctx: AppBindings['Variables'],
     query: { limit: number; offset: number }
   ): Promise<{
-    data: unknown[];
-    meta: { limit: number; offset: number; total: number; hasMore: boolean };
-  }>;
+    data: unknown[]
+    meta: { limit: number; offset: number; total: number; hasMore: boolean }
+  }>
 
-  get(ctx: AppBindings["Variables"], id: string): Promise<unknown>;
+  get(ctx: AppBindings['Variables'], id: string): Promise<unknown>
 
-  create(
-    ctx: AppBindings["Variables"],
-    input: unknown
-  ): Promise<unknown>;
+  create(ctx: AppBindings['Variables'], input: unknown): Promise<unknown>
 
-  update(
-    ctx: AppBindings["Variables"],
-    id: string,
-    input: unknown
-  ): Promise<unknown>;
+  update(ctx: AppBindings['Variables'], id: string, input: unknown): Promise<unknown>
 
-  delete(ctx: AppBindings["Variables"], id: string): Promise<{ success: boolean }>;
+  delete(ctx: AppBindings['Variables'], id: string): Promise<{ success: boolean }>
 }
 
 /**
@@ -65,26 +58,26 @@ export interface ResourceServiceHandlers {
  * Called for all mutations (create, update, delete)
  */
 async function writeAudit(
-  ctx: AppBindings["Variables"],
+  ctx: AppBindings['Variables'],
   action: string,
   resourceId: string,
   resourceName: string
 ) {
-  const auditId = generateId("audit");
-  const rawDb = (ctx.db as { rawDb?: { exec: (sql: string) => Promise<unknown> } }).rawDb;
-  if (!rawDb) throw new Error("audit write requires rawDb executor");
+  const auditId = generateId('audit')
+  const rawDb = (ctx.db as { rawDb?: { exec: (sql: string) => Promise<unknown> } }).rawDb
+  if (!rawDb) throw new Error('audit write requires rawDb executor')
   await rawDb.exec(
     `INSERT INTO audit_log (audit_id, organization_id, user_id, action, resource_type, resource_id, autonomy_level, created_at)
      VALUES ('${auditId}', '${ctx.tenant.orgId}', '${ctx.user.id}', '${action}', '${resourceName}', '${resourceId}', 'auto', NOW())`
-  );
-  return auditId;
+  )
+  return auditId
 }
 
 /**
  * Helper: publish realtime event on mutation
  */
 function publishMutationEvent(
-  ctx: AppBindings["Variables"],
+  ctx: AppBindings['Variables'],
   eventType: string,
   resourceId: string,
   _resourceName: string
@@ -96,8 +89,8 @@ function publishMutationEvent(
     organizationId: ctx.tenant.orgId,
     timestamp: new Date().toISOString(),
     userId: ctx.user.id,
-  };
-  ctx.publisher.publish(event);
+  }
+  ctx.publisher.publish(event)
 }
 
 /**
@@ -106,13 +99,13 @@ function publishMutationEvent(
  * exactOptionalPropertyTypes — the key has to be absent, not present-and-undefined.
  */
 function routeDocs(route: {
-  summary?: string | undefined;
-  description?: string | undefined;
+  summary?: string | undefined
+  description?: string | undefined
 }) {
   return {
     ...(route.summary !== undefined && { summary: route.summary }),
     ...(route.description !== undefined && { description: route.description }),
-  };
+  }
 }
 
 /**
@@ -141,8 +134,8 @@ export function registerResource(
   contract: ResourceContract,
   handlers: ResourceServiceHandlers
 ) {
-  const resourceName = contract.name;
-  const resourceNamePlural = `${resourceName}s`;
+  const resourceName = contract.name
+  const resourceNamePlural = `${resourceName}s`
 
   // ========================================================================
   // LIST (GET /{resources}?limit&offset)
@@ -150,25 +143,13 @@ export function registerResource(
 
   // Query parameters need z.coerce for HTTP string-to-number conversion
   // Contract's paginationQuery is for service layer; route layer needs coerced version
-  const listQuerySchema = z
-    .object({
-      limit: z.coerce
-        .number()
-        .int()
-        .min(1)
-        .max(100)
-        .optional()
-        .default(20),
-      offset: z.coerce
-        .number()
-        .int()
-        .min(0)
-        .optional()
-        .default(0),
-    });
+  const listQuerySchema = z.object({
+    limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+    offset: z.coerce.number().int().min(0).optional().default(0),
+  })
 
   const listRoute = createRoute({
-    method: "get",
+    method: 'get',
     path: `/${resourceNamePlural}`,
     ...routeDocs(contract.listRoute),
     request: {
@@ -178,27 +159,27 @@ export function registerResource(
       200: {
         description: `List of ${resourceName}s`,
         content: {
-          "application/json": {
+          'application/json': {
             schema: contract.listRoute.outputSchema,
           },
         },
       },
     },
-  });
+  })
 
   app.openapi(listRoute, async (c: any) => {
-    const ctx = c.var as AppBindings["Variables"];
-    ctx.authz.assert(contract.permissions.read);
-    const query = c.req.valid("query");
-    return c.json(await handlers.list(ctx, query));
-  });
+    const ctx = c.var as AppBindings['Variables']
+    ctx.authz.assert(contract.permissions.read)
+    const query = c.req.valid('query')
+    return c.json(await handlers.list(ctx, query))
+  })
 
   // ========================================================================
   // GET (GET /{resources}/:id)
   // ========================================================================
 
   const getRoute = createRoute({
-    method: "get",
+    method: 'get',
     path: `/${resourceNamePlural}/:id`,
     ...routeDocs(contract.getRoute),
     request: {
@@ -210,33 +191,33 @@ export function registerResource(
       200: {
         description: `Single ${resourceName}`,
         content: {
-          "application/json": {
+          'application/json': {
             schema: contract.getRoute.outputSchema,
           },
         },
       },
     },
-  });
+  })
 
   app.openapi(getRoute, async (c: any) => {
-    const ctx = c.var as AppBindings["Variables"];
-    ctx.authz.assert(contract.permissions.read);
-    const id = c.req.param("id") || "";
-    return c.json(await handlers.get(ctx, id));
-  });
+    const ctx = c.var as AppBindings['Variables']
+    ctx.authz.assert(contract.permissions.read)
+    const id = c.req.param('id') || ''
+    return c.json(await handlers.get(ctx, id))
+  })
 
   // ========================================================================
   // CREATE (POST /{resources})
   // ========================================================================
 
   const createResourceRoute = createRoute({
-    method: "post",
+    method: 'post',
     path: `/${resourceNamePlural}`,
     ...routeDocs(contract.createRoute),
     request: {
       body: {
         content: {
-          "application/json": {
+          'application/json': {
             schema: contract.createRoute.inputSchema || z.object({}),
           },
         },
@@ -246,53 +227,48 @@ export function registerResource(
       201: {
         description: `Created ${resourceName}`,
         content: {
-          "application/json": {
+          'application/json': {
             schema: contract.createRoute.outputSchema,
           },
         },
       },
     },
-  });
+  })
 
   app.openapi(createResourceRoute, async (c: any) => {
-    const ctx = c.var as AppBindings["Variables"];
-    ctx.authz.assert(contract.permissions.create);
+    const ctx = c.var as AppBindings['Variables']
+    ctx.authz.assert(contract.permissions.create)
 
-    const body = await c.req.json();
-    const parseResult = contract.createRoute.inputSchema!.safeParse(body);
+    const body = await c.req.json()
+    const parseResult = contract.createRoute.inputSchema!.safeParse(body)
     if (!parseResult.success) {
-      const details: Record<string, string[]> = {};
+      const details: Record<string, string[]> = {}
       for (const issue of parseResult.error.issues) {
-        const path = issue.path.join(".");
-        if (!details[path]) details[path] = [];
-        details[path].push(issue.message);
+        const path = issue.path.join('.')
+        if (!details[path]) details[path] = []
+        details[path].push(issue.message)
       }
-      throw new ValidationError("Validation failed", details);
+      throw new ValidationError('Validation failed', details)
     }
 
-    const result = await handlers.create(ctx, parseResult.data);
+    const result = await handlers.create(ctx, parseResult.data)
 
     // Write audit and publish event for create
-    const resourceId = (result as any).id;
+    const resourceId = (result as any).id
     if (resourceId) {
-      await writeAudit(ctx, contract.permissions.create, resourceId, resourceName);
-      publishMutationEvent(
-        ctx,
-        `${resourceName}_created`,
-        resourceId,
-        resourceName
-      );
+      await writeAudit(ctx, contract.permissions.create, resourceId, resourceName)
+      publishMutationEvent(ctx, `${resourceName}_created`, resourceId, resourceName)
     }
 
-    return c.json(result, 201);
-  });
+    return c.json(result, 201)
+  })
 
   // ========================================================================
   // UPDATE (PUT /{resources}/:id)
   // ========================================================================
 
   const updateRoute = createRoute({
-    method: "put",
+    method: 'put',
     path: `/${resourceNamePlural}/:id`,
     ...routeDocs(contract.updateRoute),
     request: {
@@ -301,7 +277,7 @@ export function registerResource(
       }),
       body: {
         content: {
-          "application/json": {
+          'application/json': {
             schema: contract.updateRoute.inputSchema || z.object({}),
           },
         },
@@ -311,51 +287,46 @@ export function registerResource(
       200: {
         description: `Updated ${resourceName}`,
         content: {
-          "application/json": {
+          'application/json': {
             schema: contract.updateRoute.outputSchema,
           },
         },
       },
     },
-  });
+  })
 
   app.openapi(updateRoute, async (c: any) => {
-    const ctx = c.var as AppBindings["Variables"];
-    ctx.authz.assert(contract.permissions.update);
+    const ctx = c.var as AppBindings['Variables']
+    ctx.authz.assert(contract.permissions.update)
 
-    const id = c.req.param("id") || "";
-    const body = await c.req.json();
-    const parseResult = contract.updateRoute.inputSchema!.safeParse(body);
+    const id = c.req.param('id') || ''
+    const body = await c.req.json()
+    const parseResult = contract.updateRoute.inputSchema!.safeParse(body)
     if (!parseResult.success) {
-      const details: Record<string, string[]> = {};
+      const details: Record<string, string[]> = {}
       for (const issue of parseResult.error.issues) {
-        const path = issue.path.join(".");
-        if (!details[path]) details[path] = [];
-        details[path].push(issue.message);
+        const path = issue.path.join('.')
+        if (!details[path]) details[path] = []
+        details[path].push(issue.message)
       }
-      throw new ValidationError("Validation failed", details);
+      throw new ValidationError('Validation failed', details)
     }
 
-    const result = await handlers.update(ctx, id, parseResult.data);
+    const result = await handlers.update(ctx, id, parseResult.data)
 
     // Write audit and publish event for update
-    await writeAudit(ctx, contract.permissions.update, id, resourceName);
-    publishMutationEvent(
-      ctx,
-      `${resourceName}_updated`,
-      id,
-      resourceName
-    );
+    await writeAudit(ctx, contract.permissions.update, id, resourceName)
+    publishMutationEvent(ctx, `${resourceName}_updated`, id, resourceName)
 
-    return c.json(result);
-  });
+    return c.json(result)
+  })
 
   // ========================================================================
   // DELETE (DELETE /{resources}/:id)
   // ========================================================================
 
   const deleteRoute = createRoute({
-    method: "delete",
+    method: 'delete',
     path: `/${resourceNamePlural}/:id`,
     ...routeDocs(contract.deleteRoute),
     request: {
@@ -367,30 +338,25 @@ export function registerResource(
       200: {
         description: `Deleted ${resourceName}`,
         content: {
-          "application/json": {
+          'application/json': {
             schema: contract.deleteRoute.outputSchema,
           },
         },
       },
     },
-  });
+  })
 
   app.openapi(deleteRoute, async (c: any) => {
-    const ctx = c.var as AppBindings["Variables"];
-    ctx.authz.assert(contract.permissions.delete);
+    const ctx = c.var as AppBindings['Variables']
+    ctx.authz.assert(contract.permissions.delete)
 
-    const id = c.req.param("id") || "";
-    const result = await handlers.delete(ctx, id);
+    const id = c.req.param('id') || ''
+    const result = await handlers.delete(ctx, id)
 
     // Write audit and publish event for delete
-    await writeAudit(ctx, contract.permissions.delete, id, resourceName);
-    publishMutationEvent(
-      ctx,
-      `${resourceName}_deleted`,
-      id,
-      resourceName
-    );
+    await writeAudit(ctx, contract.permissions.delete, id, resourceName)
+    publishMutationEvent(ctx, `${resourceName}_deleted`, id, resourceName)
 
-    return c.json(result);
-  });
+    return c.json(result)
+  })
 }

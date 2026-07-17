@@ -63,14 +63,14 @@ interface PayloadCodec {
 
 /** `payload text`: stringify in, parse out. Portable to any backend, opaque to the query planner. */
 const textPayload: PayloadCodec = {
-  encode: (payload) => JSON.stringify(payload),
-  decode: (value) => JSON.parse(String(value)) as unknown,
+  encode: payload => JSON.stringify(payload),
+  decode: value => JSON.parse(String(value)) as unknown,
 }
 
 /** `payload jsonb`: PG parses on the way in and hands back a value on the way out. */
 const jsonbPayload: PayloadCodec = {
-  encode: (payload) => JSON.stringify(payload),
-  decode: (value) => (typeof value === 'string' ? (JSON.parse(value) as unknown) : value),
+  encode: payload => JSON.stringify(payload),
+  decode: value => (typeof value === 'string' ? (JSON.parse(value) as unknown) : value),
 }
 
 function toEnvelope(row: Record<string, unknown>, codec: PayloadCodec): EventEnvelope {
@@ -122,11 +122,11 @@ function sqlStore(db: RawExecutor, config: SqlStoreConfig): OutboxStore {
       const values = events
         .map(
           (_, i) =>
-            `(${Array.from({ length: width }, (_, j) => `$${i * width + j + 1}`).join(', ')})`,
+            `(${Array.from({ length: width }, (_, j) => `$${i * width + j + 1}`).join(', ')})`
         )
         .join(', ')
 
-      const params = events.flatMap((e) => [
+      const params = events.flatMap(e => [
         e.id,
         e.type,
         e.version,
@@ -158,9 +158,9 @@ function sqlStore(db: RawExecutor, config: SqlStoreConfig): OutboxStore {
             and ${scope}
             and (lease_expires_at is null or lease_expires_at < $5)
           returning ${RETURNING}`,
-        [orgId, branchId, ticket.drainerId, ticket.leaseExpiresAt, ticket.now],
+        [orgId, branchId, ticket.drainerId, ticket.leaseExpiresAt, ticket.now]
       )
-      return result.rows.map((row) => toEnvelope(row, codec))
+      return result.rows.map(row => toEnvelope(row, codec))
     },
 
     async markPublished(id: string): Promise<void> {
@@ -175,7 +175,7 @@ function sqlStore(db: RawExecutor, config: SqlStoreConfig): OutboxStore {
       await db.query(
         `update ${table} set claimed_by = null, lease_expires_at = null
           where claimed_by = $3 and lease_expires_at = $4 and published = false and ${scope}`,
-        [orgId, branchId, ticket.drainerId, ticket.leaseExpiresAt],
+        [orgId, branchId, ticket.drainerId, ticket.leaseExpiresAt]
       )
     },
   }
@@ -197,7 +197,7 @@ export function pgOutboxStore(
   db: RawExecutor,
   orgId: string,
   branchId: string | null,
-  opts: { table?: string | undefined } = {},
+  opts: { table?: string | undefined } = {}
 ): OutboxStore {
   return sqlStore(db, {
     table: opts.table ?? 'event_outbox',
@@ -223,7 +223,7 @@ export function journalStore(
   db: RawExecutor,
   orgId: string,
   branchId: string | null,
-  opts: { table?: string | undefined } = {},
+  opts: { table?: string | undefined } = {}
 ): OutboxStore {
   return sqlStore(db, {
     table: opts.table ?? 'event_log',

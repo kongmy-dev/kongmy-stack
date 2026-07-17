@@ -31,8 +31,7 @@ module.exports = {
     },
     {
       name: 'contract-only-zod',
-      comment:
-        'packages/contract imports only zod. Never the OpenAPI adapter.',
+      comment: 'packages/contract imports only zod. Never the OpenAPI adapter.',
       severity: 'error',
       from: {
         path: '^packages/contract/src',
@@ -43,8 +42,7 @@ module.exports = {
     },
     {
       name: 'core-no-db-hono',
-      comment:
-        'packages/core is pure domain. No db, hono, I/O, or runtime APIs.',
+      comment: 'packages/core is pure domain. No db, hono, I/O, or runtime APIs.',
       severity: 'error',
       from: {
         path: '^packages/core/src',
@@ -77,8 +75,7 @@ module.exports = {
     },
     {
       name: 'services-no-hono',
-      comment:
-        'Services never see hono.Context. Keeps them transport-agnostic.',
+      comment: 'Services never see hono.Context. Keeps them transport-agnostic.',
       severity: 'error',
       from: {
         path: '^apps/api/src/services',
@@ -92,4 +89,4 @@ module.exports = {
     doNotFollow: 'node_modules',
     includeOnly: '^(packages|apps|scripts|\\.)',
   },
-};
+}

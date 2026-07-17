@@ -1,6 +1,12 @@
 import { test, expect } from 'bun:test'
 import { z } from 'zod'
-import { defineTool, createRegistry, createMcpHandler, type ToolResult, type AuditEntry } from '../src/index'
+import {
+  defineTool,
+  createRegistry,
+  createMcpHandler,
+  type ToolResult,
+  type AuditEntry,
+} from '../src/index'
 
 // ─── Test Fixtures ───────────────────────────────────────────────────────────
 
@@ -47,7 +53,10 @@ const readTool = defineTool({
 const writeTool = defineTool({
   name: 'update_item',
   description: 'Update an item (write).',
-  inputSchema: z.object({ id: z.string().describe('Item ID'), value: z.string().describe('New value') }),
+  inputSchema: z.object({
+    id: z.string().describe('Item ID'),
+    value: z.string().describe('New value'),
+  }),
   permission: 'items:write',
   effect: 'write',
   handler: async (input, ctx) => {
@@ -65,7 +74,10 @@ const writeTool = defineTool({
 const outboundTool = defineTool({
   name: 'send_message',
   description: 'Send a message externally (outbound).',
-  inputSchema: z.object({ to: z.string().describe('Recipient'), body: z.string().describe('Message body') }),
+  inputSchema: z.object({
+    to: z.string().describe('Recipient'),
+    body: z.string().describe('Message body'),
+  }),
   permission: 'messages:send',
   effect: 'outbound',
   handler: async (input, ctx) => {
@@ -127,7 +139,7 @@ test('input validation failure returns ok:false with details', async () => {
   const execute = createRegistry([readTool])
   const result = await execute(
     { authz: mockAuthz, auditWrite: auditWriter, logger },
-    { toolName: 'get_item', input: { id: 123 }, autonomy: 'auto' },
+    { toolName: 'get_item', input: { id: 123 }, autonomy: 'auto' }
   )
 
   expect(result.ok).toBe(false)
@@ -146,7 +158,7 @@ test('authz.assert throws → denied audit record', async () => {
   const execute = createRegistry([readTool])
   const result = await execute(
     { authz: mockAuthz, auditWrite: auditWriter, logger },
-    { toolName: 'get_item', input: { id: 'test' }, autonomy: 'auto' },
+    { toolName: 'get_item', input: { id: 'test' }, autonomy: 'auto' }
   )
 
   expect(result.ok).toBe(false)
@@ -164,7 +176,7 @@ test('success execution records audit with autonomy level', async () => {
   const execute = createRegistry([readTool])
   const result = await execute(
     { authz: mockAuthz, auditWrite: auditWriter, logger },
-    { toolName: 'get_item', input: { id: 'abc' }, autonomy: 'assist' },
+    { toolName: 'get_item', input: { id: 'abc' }, autonomy: 'assist' }
   )
 
   expect(result.ok).toBe(true)
@@ -192,7 +204,7 @@ test('suggest-level write tool returns draft without handler invocation', async 
   const execute = createRegistry([spy])
   const result = await execute(
     { authz: mockAuthz, auditWrite: auditWriter, logger },
-    { toolName: 'update_item', input: { id: '123', value: 'new' }, autonomy: 'suggest' },
+    { toolName: 'update_item', input: { id: '123', value: 'new' }, autonomy: 'suggest' }
   )
 
   expect(result.ok).toBe(true)
@@ -220,7 +232,7 @@ test('assist-level write tool runs handler', async () => {
   const execute = createRegistry([spy])
   const result = await execute(
     { authz: mockAuthz, auditWrite: auditWriter, logger },
-    { toolName: 'update_item', input: { id: '456', value: 'new' }, autonomy: 'assist' },
+    { toolName: 'update_item', input: { id: '456', value: 'new' }, autonomy: 'assist' }
   )
 
   expect(result.ok).toBe(true)
@@ -249,7 +261,7 @@ test('suggest/assist-level outbound tool returns draft, auto runs', async () => 
   callCount = 0
   const suggestResult = await execute(
     { authz: mockAuthz, auditWrite: auditWriter, logger },
-    { toolName: 'send_message', input: { to: 'user@example.com', body: 'hi' }, autonomy: 'suggest' },
+    { toolName: 'send_message', input: { to: 'user@example.com', body: 'hi' }, autonomy: 'suggest' }
   )
   expect(suggestResult.ok).toBe(true)
   expect((suggestResult.data as any)?.draft).toBe(true)
@@ -261,7 +273,7 @@ test('suggest/assist-level outbound tool returns draft, auto runs', async () => 
   callCount = 0
   const assistResult = await execute(
     { authz: mockAuthz, auditWrite: auditWriter, logger },
-    { toolName: 'send_message', input: { to: 'user@example.com', body: 'hi' }, autonomy: 'assist' },
+    { toolName: 'send_message', input: { to: 'user@example.com', body: 'hi' }, autonomy: 'assist' }
   )
   expect(assistResult.ok).toBe(true)
   expect((assistResult.data as any)?.draft).toBe(true)
@@ -272,7 +284,7 @@ test('suggest/assist-level outbound tool returns draft, auto runs', async () => 
   callCount = 0
   const autoResult = await execute(
     { authz: mockAuthz, auditWrite: auditWriter, logger },
-    { toolName: 'send_message', input: { to: 'user@example.com', body: 'hi' }, autonomy: 'auto' },
+    { toolName: 'send_message', input: { to: 'user@example.com', body: 'hi' }, autonomy: 'auto' }
   )
   expect(autoResult.ok).toBe(true)
   expect(callCount).toBe(1)
@@ -387,7 +399,7 @@ test('unknown tool returns TOOL_NOT_FOUND', async () => {
   const execute = createRegistry([readTool])
   const result = await execute(
     { authz: mockAuthz, auditWrite: auditWriter, logger },
-    { toolName: 'nonexistent', input: {}, autonomy: 'auto' },
+    { toolName: 'nonexistent', input: {}, autonomy: 'auto' }
   )
 
   expect(result.ok).toBe(false)

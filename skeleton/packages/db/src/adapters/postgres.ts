@@ -8,38 +8,32 @@
  * Returns a drizzle PgDatabase instance compatible with all repo functions.
  */
 
-import postgres from "postgres";
-import { drizzle } from "drizzle-orm/postgres-js";
-import type { PgDatabase } from "drizzle-orm/pg-core";
-import type { ExtractTablesWithRelations } from "drizzle-orm";
-import * as schema from "../schema";
+import postgres from 'postgres'
+import { drizzle } from 'drizzle-orm/postgres-js'
+import type { PgDatabase } from 'drizzle-orm/pg-core'
+import type { ExtractTablesWithRelations } from 'drizzle-orm'
+import * as schema from '../schema'
 
-export type DbInstance = PgDatabase<
-  any,
-  typeof schema,
-  ExtractTablesWithRelations<typeof schema>
->;
+export type DbInstance = PgDatabase<any, typeof schema, ExtractTablesWithRelations<typeof schema>>
 
 /**
  * Create a Postgres adapter connected to a remote server.
  * Expects DSN in environment or as parameter.
  */
 export async function createPostgresAdapter(dsn: string): Promise<DbInstance> {
-  const client = postgres(dsn);
-  const db = drizzle(client, { schema });
+  const client = postgres(dsn)
+  const db = drizzle(client, { schema })
 
   // Test the connection
-  await client`SELECT 1`;
+  await client`SELECT 1`
 
-  return db;
+  return db
 }
 
 /**
  * Close the Postgres connection pool.
  * Must be called before process exit to drain pending queries.
  */
-export async function closePostgresAdapter(
-  client: postgres.Sql
-): Promise<void> {
-  await client.end();
+export async function closePostgresAdapter(client: postgres.Sql): Promise<void> {
+  await client.end()
 }

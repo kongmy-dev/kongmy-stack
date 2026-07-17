@@ -141,7 +141,7 @@ export interface DrainOptions {
 export async function drainOutbox(
   store: OutboxStore,
   publish: (e: EventEnvelope) => Promise<void>,
-  opts: DrainOptions = {},
+  opts: DrainOptions = {}
 ): Promise<number> {
   const leaseMs = opts.leaseMs ?? DEFAULT_LEASE_MS
   const ticket: ClaimTicket = {

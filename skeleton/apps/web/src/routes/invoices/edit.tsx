@@ -7,42 +7,42 @@
  * - Updates existing record instead of creating
  */
 
-import { useNavigate } from "@tanstack/react-router";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
-import { invoiceUpdateInput, type InvoiceUpdateInput } from "@kongmy-stack/contract";
-import type { z } from "zod";
-import { parseApiError } from "../../lib/errorMapper";
-import { invoiceQueries, invoiceMutations } from "../../lib/queryOptions";
-import { useState } from "react";
+import { useNavigate } from '@tanstack/react-router'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useSuspenseQuery, useQueryClient } from '@tanstack/react-query'
+import { invoiceUpdateInput, type InvoiceUpdateInput } from '@kongmy-stack/contract'
+import type { z } from 'zod'
+import { parseApiError } from '../../lib/errorMapper'
+import { invoiceQueries, invoiceMutations } from '../../lib/queryOptions'
+import { useState } from 'react'
 
 // zodResolver v5 types the form by the schema INPUT (unbranded); onSubmit receives the parsed OUTPUT
-type InvoiceUpdateFormInput = z.input<typeof invoiceUpdateInput>;
+type InvoiceUpdateFormInput = z.input<typeof invoiceUpdateInput>
 
 // Placeholder messages - will be replaced by Paraglide at build time
-import * as m from "../../paraglide/messages.js";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import * as m from '../../paraglide/messages.js'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 // Extract the ID from the window location
 function getInvoiceIdFromUrl(): string {
-  const match = window.location.pathname.match(/\/invoices\/([^/]+)\/edit/);
-  return match ? match[1] : "";
+  const match = window.location.pathname.match(/\/invoices\/([^/]+)\/edit/)
+  return match ? match[1] : ''
 }
 
 export default function EditInvoicePage() {
-  const invoiceId = getInvoiceIdFromUrl();
+  const invoiceId = getInvoiceIdFromUrl()
   if (!invoiceId) {
-    throw new Error("Invoice ID not found in URL");
+    throw new Error('Invoice ID not found in URL')
   }
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
 
   // Query: Fetch the invoice (seam 2)
-  const { data: invoice } = useSuspenseQuery(invoiceQueries.detail(invoiceId));
+  const { data: invoice } = useSuspenseQuery(invoiceQueries.detail(invoiceId))
 
   const {
     register,
@@ -52,60 +52,60 @@ export default function EditInvoicePage() {
   } = useForm<InvoiceUpdateFormInput, unknown, InvoiceUpdateInput>({
     resolver: zodResolver(invoiceUpdateInput),
     defaultValues: {
-      customerName: (invoice as any)?.customerName || "",
-      customerEmail: (invoice as any)?.customerEmail || "",
-      issuedDate: (invoice as any)?.issuedDate || "",
-      dueDate: (invoice as any)?.dueDate || "",
-      notes: (invoice as any)?.notes || "",
+      customerName: (invoice as any)?.customerName || '',
+      customerEmail: (invoice as any)?.customerEmail || '',
+      issuedDate: (invoice as any)?.issuedDate || '',
+      dueDate: (invoice as any)?.dueDate || '',
+      notes: (invoice as any)?.notes || '',
     },
-  });
+  })
 
   // Mutation: Update invoice
   const updateMutation = useMutation({
     ...invoiceMutations.update(),
     onSuccess: async () => {
-      setToastMessage(m.invoices_update_success());
+      setToastMessage(m.invoices_update_success())
       // Invalidate detail and list
       await queryClient.invalidateQueries({
-        queryKey: ["invoices", invoiceId],
-      });
+        queryKey: ['invoices', invoiceId],
+      })
       await queryClient.invalidateQueries({
-        queryKey: ["invoices"],
-      });
+        queryKey: ['invoices'],
+      })
       // Navigate back after delay
       setTimeout(() => {
-        navigate({ to: "/invoices/" });
-      }, 1000);
+        navigate({ to: '/invoices/' })
+      }, 1000)
     },
-    onError: (err) => {
-      const { toastMessage: msg, formErrors } = parseApiError(err);
+    onError: err => {
+      const { toastMessage: msg, formErrors } = parseApiError(err)
       if (msg) {
-        setToastMessage(msg);
+        setToastMessage(msg)
       }
       if (formErrors) {
         Object.entries(formErrors).forEach(([field, message]) => {
           setError(field as keyof InvoiceUpdateFormInput, {
-            type: "server",
+            type: 'server',
             message,
-          });
-        });
+          })
+        })
       }
     },
-  });
+  })
 
   const onSubmit = async (data: InvoiceUpdateInput) => {
-    updateMutation.mutate({ id: invoiceId, data });
-  };
+    updateMutation.mutate({ id: invoiceId, data })
+  }
 
   return (
     <div className="max-w-2xl mx-auto">
       {toastMessage && (
-        <div className="mb-4 rounded bg-blue-50 p-4 text-sm text-blue-800">
-          {toastMessage}
-        </div>
+        <div className="mb-4 rounded bg-blue-50 p-4 text-sm text-blue-800">{toastMessage}</div>
       )}
 
-      <h1 className="mb-6 text-3xl font-bold" data-testid="page-title">{m.invoices_edit_title()}</h1>
+      <h1 className="mb-6 text-3xl font-bold" data-testid="page-title">
+        {m.invoices_edit_title()}
+      </h1>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" data-testid="invoice-form">
         {/* Customer Info */}
@@ -118,15 +118,13 @@ export default function EditInvoicePage() {
             </Label>
             <Input
               type="text"
-              {...register("customerName")}
+              {...register('customerName')}
               className="mt-1 block w-full rounded border border-gray-300 px-3 py-2"
               placeholder={m.invoices_customer_name_placeholder()}
               data-testid="customer-name-input"
             />
             {errors.customerName && (
-              <p className="mt-1 text-sm text-red-600">
-                {errors.customerName.message}
-              </p>
+              <p className="mt-1 text-sm text-red-600">{errors.customerName.message}</p>
             )}
           </div>
 
@@ -136,14 +134,12 @@ export default function EditInvoicePage() {
             </Label>
             <Input
               type="email"
-              {...register("customerEmail")}
+              {...register('customerEmail')}
               className="mt-1 block w-full rounded border border-gray-300 px-3 py-2"
               placeholder="customer@example.com"
             />
             {errors.customerEmail && (
-              <p className="mt-1 text-sm text-red-600">
-                {errors.customerEmail.message}
-              </p>
+              <p className="mt-1 text-sm text-red-600">{errors.customerEmail.message}</p>
             )}
           </div>
 
@@ -154,13 +150,11 @@ export default function EditInvoicePage() {
               </Label>
               <Input
                 type="date"
-                {...register("issuedDate")}
+                {...register('issuedDate')}
                 className="mt-1 block w-full rounded border border-gray-300 px-3 py-2"
               />
               {errors.issuedDate && (
-                <p className="mt-1 text-sm text-red-600">
-                  {errors.issuedDate.message}
-                </p>
+                <p className="mt-1 text-sm text-red-600">{errors.issuedDate.message}</p>
               )}
             </div>
 
@@ -170,13 +164,11 @@ export default function EditInvoicePage() {
               </Label>
               <Input
                 type="date"
-                {...register("dueDate")}
+                {...register('dueDate')}
                 className="mt-1 block w-full rounded border border-gray-300 px-3 py-2"
               />
               {errors.dueDate && (
-                <p className="mt-1 text-sm text-red-600">
-                  {errors.dueDate.message}
-                </p>
+                <p className="mt-1 text-sm text-red-600">{errors.dueDate.message}</p>
               )}
             </div>
           </div>
@@ -184,11 +176,9 @@ export default function EditInvoicePage() {
 
         {/* Notes */}
         <div>
-          <Label className="block text-sm font-medium text-gray-900">
-            {m.invoices_notes()}
-          </Label>
+          <Label className="block text-sm font-medium text-gray-900">{m.invoices_notes()}</Label>
           <textarea
-            {...register("notes")}
+            {...register('notes')}
             rows={3}
             className="mt-1 block w-full rounded border border-gray-300 px-3 py-2"
             placeholder={m.invoices_notes_placeholder()}
@@ -207,7 +197,7 @@ export default function EditInvoicePage() {
           </Button>
           <Button
             type="button"
-            onClick={() => navigate({ to: "/invoices/" })}
+            onClick={() => navigate({ to: '/invoices/' })}
             className="rounded border border-gray-300 px-4 py-2 hover:bg-gray-50"
           >
             {m.common_cancel()}
@@ -215,5 +205,5 @@ export default function EditInvoicePage() {
         </div>
       </form>
     </div>
-  );
+  )
 }

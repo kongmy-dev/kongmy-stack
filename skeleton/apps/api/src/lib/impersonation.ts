@@ -17,16 +17,16 @@
  *   });
  */
 
-import { ForbiddenError } from "@kongmy-stack/core";
-import type { AppBindings } from "../main.js";
-import { generateId } from "@kongmy-stack/db";
+import { ForbiddenError } from '@kongmy-stack/core'
+import type { AppBindings } from '../main.js'
+import { generateId } from '@kongmy-stack/db'
 
-export type ImpersonationContext = AppBindings["Variables"] & {
+export type ImpersonationContext = AppBindings['Variables'] & {
   impersonatedBy: {
-    userId: string;
-    userRoles: string[];
-  };
-};
+    userId: string
+    userRoles: string[]
+  }
+}
 
 /**
  * Impersonate another user, with audit trail.
@@ -38,18 +38,20 @@ export type ImpersonationContext = AppBindings["Variables"] & {
  * @throws Error if audit write fails
  */
 export async function impersonate(
-  ctx: AppBindings["Variables"],
+  ctx: AppBindings['Variables'],
   targetUserId: string
 ): Promise<ImpersonationContext> {
   // Check permission
-  if (!ctx.authz.can("user:impersonate")) {
-    throw new ForbiddenError("Permission denied: user:impersonate");
+  if (!ctx.authz.can('user:impersonate')) {
+    throw new ForbiddenError('Permission denied: user:impersonate')
   }
 
   // Write audit BEFORE switching identity (ADR-0010)
-  const auditId = generateId("audit");
-  const rawDb = (ctx.db as { rawDb?: { query: (sql: string, params: unknown[]) => Promise<unknown> } }).rawDb;
-  if (!rawDb) throw new Error("impersonation audit write requires rawDb executor");
+  const auditId = generateId('audit')
+  const rawDb = (
+    ctx.db as { rawDb?: { query: (sql: string, params: unknown[]) => Promise<unknown> } }
+  ).rawDb
+  if (!rawDb) throw new Error('impersonation audit write requires rawDb executor')
 
   await (rawDb as any).query(
     `INSERT INTO audit_log (audit_id, organization_id, user_id, action, resource_type, resource_id, autonomy_level, created_at, details)
@@ -58,14 +60,14 @@ export async function impersonate(
       auditId,
       ctx.tenant.orgId,
       ctx.user.id, // Original user performing the impersonation
-      "user:impersonate",
-      "user",
+      'user:impersonate',
+      'user',
       targetUserId,
-      "auto",
+      'auto',
       new Date().toISOString(),
       JSON.stringify({ targetUserId }),
     ]
-  );
+  )
 
   // Create new context with swapped user
   const newCtx = {
@@ -78,7 +80,7 @@ export async function impersonate(
       userId: ctx.user.id,
       userRoles: ctx.user.roles,
     },
-  } as ImpersonationContext;
+  } as ImpersonationContext
 
-  return newCtx;
+  return newCtx
 }

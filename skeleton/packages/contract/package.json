@@ -8,9 +8,7 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "files": [
-    "dist"
-  ],
+  "files": ["dist"],
   "scripts": {
     "check:describe": "bun run scripts/check-describe.ts",
     "check:no-any": "bun run scripts/check-no-any.ts"

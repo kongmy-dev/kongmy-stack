@@ -23,7 +23,7 @@ function mockEvent(type: string): EventEnvelope {
 test('EventBus.on subscribes to a specific event type', async () => {
   const bus = new EventBus()
   const events: EventEnvelope[] = []
-  const unsub = bus.on('invoice.posted', (e) => events.push(e))
+  const unsub = bus.on('invoice.posted', e => events.push(e))
 
   const inv = mockEvent('invoice.posted')
   await bus.publish(inv)
@@ -39,7 +39,7 @@ test('EventBus.on subscribes to a specific event type', async () => {
 test('EventBus.on returns an unsubscribe function', async () => {
   const bus = new EventBus()
   const events: EventEnvelope[] = []
-  const unsub = bus.on('order.created', (e) => events.push(e))
+  const unsub = bus.on('order.created', e => events.push(e))
 
   const order = mockEvent('order.created')
   await bus.publish(order)
@@ -53,7 +53,7 @@ test('EventBus.on returns an unsubscribe function', async () => {
 test('EventBus wildcard subscription receives all events', async () => {
   const bus = new EventBus()
   const allEvents: EventEnvelope[] = []
-  bus.on('*', (e) => allEvents.push(e))
+  bus.on('*', e => allEvents.push(e))
 
   const inv = mockEvent('invoice.posted')
   const order = mockEvent('order.created')
@@ -71,8 +71,8 @@ test('EventBus type-specific and wildcard subscribers both fire', async () => {
   const specific: EventEnvelope[] = []
   const wildcard: EventEnvelope[] = []
 
-  bus.on('invoice.posted', (e) => specific.push(e))
-  bus.on('*', (e) => wildcard.push(e))
+  bus.on('invoice.posted', e => specific.push(e))
+  bus.on('*', e => wildcard.push(e))
 
   const inv = mockEvent('invoice.posted')
   await bus.publish(inv)
@@ -86,8 +86,8 @@ test('EventBus multiple subscribers to the same type all receive the event', asy
   const sub1Events: EventEnvelope[] = []
   const sub2Events: EventEnvelope[] = []
 
-  bus.on('demo.event', (e) => sub1Events.push(e))
-  bus.on('demo.event', (e) => sub2Events.push(e))
+  bus.on('demo.event', e => sub1Events.push(e))
+  bus.on('demo.event', e => sub2Events.push(e))
 
   const e = mockEvent('demo.event')
   await bus.publish(e)
@@ -100,8 +100,8 @@ test('EventBus supports async subscribers', async () => {
   const bus = new EventBus()
   let processed = false
 
-  bus.on('async.event', async (e) => {
-    await new Promise((r) => setTimeout(r, 10))
+  bus.on('async.event', async e => {
+    await new Promise(r => setTimeout(r, 10))
     processed = true
   })
 
@@ -115,12 +115,12 @@ test('EventBus awaits all subscribers before returning', async () => {
   const bus = new EventBus()
   const order: string[] = []
 
-  bus.on('sync.event', async (e) => {
-    await new Promise((r) => setTimeout(r, 20))
+  bus.on('sync.event', async e => {
+    await new Promise(r => setTimeout(r, 20))
     order.push('first')
   })
-  bus.on('sync.event', async (e) => {
-    await new Promise((r) => setTimeout(r, 10))
+  bus.on('sync.event', async e => {
+    await new Promise(r => setTimeout(r, 10))
     order.push('second')
   })
 
@@ -136,7 +136,7 @@ test('EventBus does not subscribe to non-existent types by default', async () =>
   const bus = new EventBus()
   const events: EventEnvelope[] = []
 
-  bus.on('typed.event', (e) => events.push(e))
+  bus.on('typed.event', e => events.push(e))
 
   const other = mockEvent('other.event')
   await bus.publish(other)
@@ -149,8 +149,8 @@ test('EventBus wildcard does not interfere with type-specific subscriptions', as
   const wildcard: EventEnvelope[] = []
   const specific: EventEnvelope[] = []
 
-  bus.on('*', (e) => wildcard.push(e))
-  bus.on('invoice.posted', (e) => specific.push(e))
+  bus.on('*', e => wildcard.push(e))
+  bus.on('invoice.posted', e => specific.push(e))
 
   const inv = mockEvent('invoice.posted')
   const order = mockEvent('order.created')
