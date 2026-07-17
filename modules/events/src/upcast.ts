@@ -95,11 +95,16 @@ export class UpcasterRegistry {
     let payload: unknown = env.payload
     if (chain) {
       const seen = new Set<number>()
-      while (chain.has(version)) {
+      // One lookup, not has()+get(): the pair is what forced a non-null assertion here,
+      // and the mechanical way to remove that assertion is `chain.get(version)?.(payload)` —
+      // which silently assigns undefined when an upcaster is missing instead of running it.
+      let upcaster = chain.get(version)
+      while (upcaster) {
         if (seen.has(version)) throw new Error(`cycle in upcaster chain for ${env.type}@${version}`)
         seen.add(version)
-        payload = chain.get(version)!(payload)
+        payload = upcaster(payload)
         version++
+        upcaster = chain.get(version)
       }
     }
     return { ...env, version, payload: payload as T }

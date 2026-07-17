@@ -83,12 +83,12 @@ export default function EditInvoicePage() {
         setToastMessage(msg)
       }
       if (formErrors) {
-        Object.entries(formErrors).forEach(([field, message]) => {
+        for (const [field, message] of Object.entries(formErrors)) {
           setError(field as keyof InvoiceUpdateFormInput, {
             type: 'server',
             message,
           })
-        })
+        }
       }
     },
   })

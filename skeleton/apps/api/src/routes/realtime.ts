@@ -77,7 +77,7 @@ export function registerRealtime(app: any, publisher: RealtimePublisher) {
           // Send a dummy event with a comment-like message
           // SSE comments start with ':' and are ignored by clients
           await stream.write(`:keep-alive ${Date.now()}\n\n`)
-        } catch (err) {
+        } catch {
           // Stream closed
           clearInterval(keepAliveInterval)
           unsubscribe()

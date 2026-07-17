@@ -38,14 +38,13 @@ const skillDir = path.join(process.cwd(), '.claude', 'skills')
 const skillFiles: Array<{ skillName: string; content: string; filePath: string }> = []
 
 if (fs.existsSync(skillDir)) {
-  const skills = fs.readdirSync(skillDir)
-  skills.forEach(skillName => {
+  for (const skillName of fs.readdirSync(skillDir)) {
     const skillPath = path.join(skillDir, skillName, 'SKILL.md')
     if (fs.existsSync(skillPath)) {
       const content = fs.readFileSync(skillPath, 'utf-8')
       skillFiles.push({ skillName, content, filePath: skillPath })
     }
-  })
+  }
 }
 
 // Extract file paths from SKILL.md content
@@ -55,37 +54,42 @@ function extractPaths(content: string): Array<{ path: string; line: number }> {
   const paths: Array<{ path: string; line: number }> = []
   const lines = content.split('\n')
 
-  lines.forEach((line, i) => {
+  for (const [i, line] of lines.entries()) {
     const lineNum = i + 1
 
     // Pattern 1: Backtick-quoted paths (including inline in command examples)
     // Matches: `path/to/file.ext` or `path-with-dashes/file.ext`
     const backtickRegex = /`([a-zA-Z0-9.\-_/]+\.[a-zA-Z0-9]+)`/g
-    let backtickMatch
-    while ((backtickMatch = backtickRegex.exec(line)) !== null) {
-      const filePath = backtickMatch[1]
+    for (const match of line.matchAll(backtickRegex)) {
+      const filePath = match[1]
       // Check if it's a file-like path (contains / and has extension, or is a known template dir)
-      if (!filePath.startsWith('http') && filePath.includes('/') && /^[a-zA-Z]/.test(filePath)) {
+      if (
+        filePath &&
+        !filePath.startsWith('http') &&
+        filePath.includes('/') &&
+        /^[a-zA-Z]/.test(filePath) &&
         // Skip template-repo paths (prefixed with kongmy-stack/)
-        if (!filePath.startsWith('kongmy-stack/')) {
-          paths.push({ path: filePath, line: lineNum })
-        }
+        !filePath.startsWith('kongmy-stack/')
+      ) {
+        paths.push({ path: filePath, line: lineNum })
       }
     }
 
     // Pattern 2: Markdown links [text](path/to/file)
     const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g
-    let linkMatch
-    while ((linkMatch = linkRegex.exec(line)) !== null) {
-      const linkPath = linkMatch[2]
-      if (linkPath && /^[a-zA-Z]/.test(linkPath) && !linkPath.startsWith('http')) {
+    for (const match of line.matchAll(linkRegex)) {
+      const linkPath = match[2]
+      if (
+        linkPath &&
+        /^[a-zA-Z]/.test(linkPath) &&
+        !linkPath.startsWith('http') &&
         // Skip template-repo paths
-        if (!linkPath.startsWith('kongmy-stack/')) {
-          paths.push({ path: linkPath, line: lineNum })
-        }
+        !linkPath.startsWith('kongmy-stack/')
+      ) {
+        paths.push({ path: linkPath, line: lineNum })
       }
     }
-  })
+  }
 
   return paths
 }
@@ -94,13 +98,13 @@ function extractPaths(content: string): Array<{ path: string; line: number }> {
 const skeletonRoot = process.cwd()
 let foundErrors = false
 
-skillFiles.forEach(({ skillName, content, filePath }) => {
+for (const { skillName, content } of skillFiles) {
   const extractedPaths = extractPaths(content)
   const seenPaths = new Set<string>()
 
-  extractedPaths.forEach(({ path: refPath, line }) => {
+  for (const { path: refPath, line } of extractedPaths) {
     // Skip duplicates in the same file
-    if (seenPaths.has(refPath)) return
+    if (seenPaths.has(refPath)) continue
     seenPaths.add(refPath)
 
     const fullPath = path.join(skeletonRoot, refPath)
@@ -108,8 +112,8 @@ skillFiles.forEach(({ skillName, content, filePath }) => {
       foundErrors = true
       result.errors.push(`${skillName}/SKILL.md:${line} — path not found: ${refPath}`)
     }
-  })
-})
+  }
+}
 
 // Report and exit
 console.log('═'.repeat(60))
@@ -120,9 +124,9 @@ console.log()
 if (foundErrors) {
   console.error('✗ Broken references found:')
   console.error()
-  result.errors.forEach(err => {
+  for (const err of result.errors) {
     console.error(`  ${err}`)
-  })
+  }
   console.error()
   process.exit(1)
 } else {

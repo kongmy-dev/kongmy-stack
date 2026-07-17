@@ -59,10 +59,12 @@ export function inMemoryPublisher(): RealtimePublisher {
     },
 
     subscribe(organizationId, subscriber) {
-      if (!subscribers.has(organizationId)) {
-        subscribers.set(organizationId, [])
+      let forOrg = subscribers.get(organizationId)
+      if (!forOrg) {
+        forOrg = []
+        subscribers.set(organizationId, forOrg)
       }
-      subscribers.get(organizationId)!.push(subscriber)
+      forOrg.push(subscriber)
 
       // Return unsubscribe function
       return () => {

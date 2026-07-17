@@ -72,10 +72,12 @@ export function inMemoryNotifier(): Notifier {
       // We'd normally have organization context, but in this demo
       // we use a default key. In a real app, pass organizationId through ctx.
       const key = 'default_org'
-      if (!drafts.has(key)) {
-        drafts.set(key, [])
+      let queued = drafts.get(key)
+      if (!queued) {
+        queued = []
+        drafts.set(key, queued)
       }
-      drafts.get(key)!.push(draft)
+      queued.push(draft)
 
       return draft
     },

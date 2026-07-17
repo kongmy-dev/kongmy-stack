@@ -18,13 +18,6 @@ interface JsonRpcRequest {
   params?: Record<string, unknown>
 }
 
-interface JsonRpcResponse {
-  jsonrpc: '2.0'
-  id: string | number | null
-  result?: unknown
-  error?: { code: number; message: string }
-}
-
 const SERVER_INFO = { name: 'agentic-mcp', version: '0.1.0' }
 const PROTOCOL_VERSION = '2024-11-05'
 
@@ -38,7 +31,7 @@ const PROTOCOL_VERSION = '2024-11-05'
  *                 autonomy defaults to 'suggest' (safest) if not provided.
  */
 export function createMcpHandler(
-  tools: ToolDefinition[],
+  _tools: ToolDefinition[],
   execute: (
     config: RegistryConfig,
     req: ExecuteRequest
@@ -59,7 +52,7 @@ export function createMcpHandler(
       let jsonRpcReq: any
       try {
         jsonRpcReq = await httpReq.json()
-      } catch (e) {
+      } catch {
         return jsonRpcError(null, -32700, 'Parse error: invalid JSON')
       }
 

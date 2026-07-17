@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useState, useContext, useEffect } from 'react'
+import { createContext, type ReactNode, useState, useContext, useEffect, useCallback } from 'react'
 import {
   setLanguageTag,
   languageTag,
@@ -28,13 +28,15 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(() => languageTag())
   const availableLocales = availableLanguageTags
 
-  const setCurrentLocale = (newLocale: string) => {
+  // Stable identity: it closes over nothing reactive, and it ships in the context
+  // value, so recreating it per render would rerender every consumer.
+  const setCurrentLocale = useCallback((newLocale: string) => {
     if (isLocale(newLocale)) {
       setLanguageTag(newLocale)
       setLocaleState(newLocale)
       localStorage.setItem('locale', newLocale)
     }
-  }
+  }, [])
 
   // Set up callback to trigger re-render when language tag changes
   useEffect(() => {
@@ -49,7 +51,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     if (savedLocale && isLocale(savedLocale)) {
       setCurrentLocale(savedLocale)
     }
-  }, [])
+  }, [setCurrentLocale])
 
   return (
     <LocaleContext.Provider value={{ locale, setCurrentLocale, availableLocales }}>

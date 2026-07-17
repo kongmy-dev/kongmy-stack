@@ -136,7 +136,7 @@ async function test2RetryWithBackoff(lane: TestLane): Promise<void> {
   expect(jobId).toBeTruthy()
 
   // NOTE: work() is NOT awaited
-  lane.queue.work(queueName, async job => {
+  lane.queue.work(queueName, async _job => {
     attemptCount++
 
     if (attemptCount < 3) {
@@ -173,7 +173,7 @@ async function test3RetryExhaustion(lane: TestLane): Promise<void> {
   expect(jobId).toBeTruthy()
 
   // NOTE: work() is NOT awaited
-  lane.queue.work(queueName, async job => {
+  lane.queue.work(queueName, async _job => {
     attemptCount++
     throw new Error('Permanent failure')
   })
@@ -203,7 +203,7 @@ async function test4ScheduledJobFires(lane: TestLane): Promise<void> {
   expect(jobId).toBeTruthy()
 
   // NOTE: work() is NOT awaited
-  lane.queue.work(queueName, async job => {
+  lane.queue.work(queueName, async _job => {
     executionTime = Date.now() - start
     executed = true
   })
@@ -232,7 +232,7 @@ async function test5GracefulShutdown(lane: TestLane): Promise<void> {
   expect(jobId).toBeTruthy()
 
   // NOTE: work() is NOT awaited
-  lane.queue.work(queueName, async job => {
+  lane.queue.work(queueName, async _job => {
     started = true
     await sleep(500)
   })

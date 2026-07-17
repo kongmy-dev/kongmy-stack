@@ -184,12 +184,14 @@ function ConfirmDialog({
         </DialogBody>
         <DialogFooter>
           <button
+            type="button"
             onClick={handleCancel}
             className="cursor-pointer rounded-btn border border-border bg-background px-5 py-2.5 font-medium font-sans text-(--color-text-strong) text-sm outline-none transition-colors hover:bg-border focus-visible:ring-(--color-focus-ring) focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             {cancelLabel}
           </button>
           <button
+            type="button"
             onClick={() => {
               onConfirm()
               onOpenChange(false)

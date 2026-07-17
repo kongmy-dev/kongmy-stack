@@ -33,7 +33,7 @@ function tsxFiles(dir: string): string[] {
         files.push(full)
       }
     })
-  } catch (err) {
+  } catch (_err) {
     // Directory doesn't exist, skip
   }
   return files

@@ -180,9 +180,10 @@ export function betterAuthProvider(db: DbInstance): SessionProvider {
 
           if (roleResult.rows && roleResult.rows.length > 0) {
             // Raw query row is untyped; permission_ids is JSONB and needs casting
-            const role = roleResult.rows[0] as any
-            const permissionIds = role.permission_ids || []
-            permissionIds.forEach((perm: string) => permissions.add(perm))
+            const role = roleResult.rows[0] as { permission_ids?: string[] | null }
+            for (const perm of role.permission_ids ?? []) {
+              permissions.add(perm)
+            }
           }
         }
 

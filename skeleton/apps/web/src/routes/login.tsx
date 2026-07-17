@@ -45,7 +45,7 @@ export default function LoginPage() {
       // Success: session cookie is set
       // Navigate to invoices
       await router.navigate({ to: '/invoices' })
-    } catch (err) {
+    } catch {
       setError('An error occurred during login')
     } finally {
       setIsLoading(false)

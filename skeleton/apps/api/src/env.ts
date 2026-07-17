@@ -60,9 +60,9 @@ export function loadEnv(): Environment {
   } catch (err) {
     if (err instanceof z.ZodError) {
       console.error('❌ Environment validation failed:')
-      err.issues.forEach(issue => {
+      for (const issue of err.issues) {
         console.error(`  ${issue.path.join('.')}: ${issue.message}`)
-      })
+      }
     }
     throw err
   }

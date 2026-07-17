@@ -90,12 +90,12 @@ export default function CreateInvoicePage() {
       }
       // Set field-level errors
       if (formErrors) {
-        Object.entries(formErrors).forEach(([field, message]) => {
+        for (const [field, message] of Object.entries(formErrors)) {
           setError(field as keyof InvoiceCreateFormInput, {
             type: 'server',
             message,
           })
-        })
+        }
       }
     },
   })
@@ -253,7 +253,9 @@ export default function CreateInvoicePage() {
           <legend className="text-lg font-semibold">{m.invoices_line_items()}</legend>
 
           {lineItems.map((item, index) => (
-            <div key={index} className="space-y-2 rounded bg-gray-50 p-3">
+            // lineNo, not index: removing a middle row shifts every later index, so React
+            // would keep the old row's DOM state against the next row's data.
+            <div key={item.lineNo} className="space-y-2 rounded bg-gray-50 p-3">
               <div className="grid grid-cols-3 gap-2">
                 <Input
                   type="text"

@@ -202,13 +202,13 @@ async function main() {
     if (result.errors.length > 0) {
       console.error('✗ Contract violations found (ADR-0004 enforcement):')
       console.error()
-      result.errors.forEach(e => console.error(e))
+      for (const e of result.errors) console.error(e)
       console.error()
     }
 
     if (result.warnings.length > 0) {
       console.warn('Warnings:')
-      result.warnings.forEach(w => console.warn(w))
+      for (const w of result.warnings) console.warn(w)
       console.warn()
     }
 

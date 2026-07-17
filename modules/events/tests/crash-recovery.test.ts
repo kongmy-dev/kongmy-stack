@@ -65,7 +65,9 @@ function mockEnvelope(id: string, seq: number): EventEnvelope {
  */
 const CRASH_LEASE_MS = 500
 test('crash recovery: real SIGKILL proves durability + per-event mark isolation', async () => {
-  const dbDir = await import('node:os').then(os => path.join(os.tmpdir(), `sigkill-test-${Date.now()}`))
+  const dbDir = await import('node:os').then(os =>
+    path.join(os.tmpdir(), `sigkill-test-${Date.now()}`)
+  )
   const dbPath = path.join(dbDir, 'crash.db')
   const deliveryLogFile = path.join(dbDir, 'deliveries.txt')
 
@@ -95,7 +97,7 @@ test('crash recovery: real SIGKILL proves durability + per-event mark isolation'
 
     // Force SIGKILL
     worker1.kill(9)
-    const exit1 = await worker1.exited
+    const _exit1 = await worker1.exited
 
     // Give file I/O time to flush
     await new Promise(resolve => setTimeout(resolve, 100))
@@ -166,7 +168,9 @@ test('crash recovery: real SIGKILL proves durability + per-event mark isolation'
  * Verifies poison event isolation: one failing event halts progress, earlier events stay marked.
  */
 test('crash recovery: throw-based crash simulates poison event halt', async () => {
-  const dbDir = await import('node:os').then(os => path.join(os.tmpdir(), `throw-crash-${Date.now()}`))
+  const dbDir = await import('node:os').then(os =>
+    path.join(os.tmpdir(), `throw-crash-${Date.now()}`)
+  )
   const dbPath = path.join(dbDir, 'crash.db')
 
   if (!fs.existsSync(dbDir)) fs.mkdirSync(dbDir, { recursive: true })
@@ -193,7 +197,7 @@ test('crash recovery: throw-based crash simulates poison event halt', async () =
           publishedIds1.push(e.id)
         }
       )
-    } catch (e) {
+    } catch (_e) {
       // Expected: drain halts on poison
     }
 
@@ -220,7 +224,7 @@ test('crash recovery: throw-based crash simulates poison event halt', async () =
           publishedIds2.push(e.id)
         }
       )
-    } catch (e) {
+    } catch (_e) {
       // Expected
     }
 

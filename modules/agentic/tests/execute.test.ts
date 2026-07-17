@@ -41,7 +41,7 @@ const readTool = defineTool({
   inputSchema: readToolSchema,
   permission: 'items:read',
   effect: 'read',
-  handler: async (input, ctx) => {
+  handler: async (input, _ctx) => {
     return {
       ok: true,
       summary: `Fetched item ${input.id}.`,
@@ -195,7 +195,7 @@ test('suggest-level write tool returns draft without handler invocation', async 
   let handlerCalled = false
   const spy = defineTool({
     ...writeTool,
-    handler: async (input, ctx) => {
+    handler: async (_input, _ctx) => {
       handlerCalled = true
       return { ok: true, summary: 'updated' }
     },
@@ -223,7 +223,7 @@ test('assist-level write tool runs handler', async () => {
   let handlerCalled = false
   const spy = defineTool({
     ...writeTool,
-    handler: async (input, ctx) => {
+    handler: async (input, _ctx) => {
       handlerCalled = true
       return { ok: true, summary: `Updated ${input.id}.` }
     },
@@ -248,7 +248,7 @@ test('suggest/assist-level outbound tool returns draft, auto runs', async () => 
   let callCount = 0
   const spy = defineTool({
     ...outboundTool,
-    handler: async (input, ctx) => {
+    handler: async (input, _ctx) => {
       callCount++
       return { ok: true, summary: `Sent to ${input.to}.`, data: { sent: true } }
     },
@@ -414,7 +414,7 @@ test('DEFECT 1 FIX: MCP tools/call respects autonomy threading (default suggest)
 
   const spy = defineTool({
     ...outboundTool,
-    handler: async (input, ctx) => {
+    handler: async (input, _ctx) => {
       handlerCalled = true
       return { ok: true, summary: `Sent to ${input.to}.` }
     },

@@ -116,7 +116,7 @@ export async function createTenant(
     await (executor as any).query(
       'ALTER TABLE organizations ADD CONSTRAINT organizations_name_unique UNIQUE (name)'
     )
-  } catch (err) {
+  } catch {
     // Constraint already exists or error — ignore (idempotent)
   }
 

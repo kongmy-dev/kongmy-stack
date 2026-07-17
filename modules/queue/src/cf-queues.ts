@@ -27,8 +27,8 @@ import type {
  * Placeholder: CF Queues not yet implemented
  */
 export async function cfQueuesQueue(
-  queueName: string,
-  env: unknown // Cloudflare env object (typed when the Workers lane ships)
+  _queueName: string,
+  _env: unknown // Cloudflare env object (typed when the Workers lane ships)
 ): Promise<Queue> {
   throw new Error(
     'NotImplemented: CF Queues lane ships on first Workers deployment. ' +

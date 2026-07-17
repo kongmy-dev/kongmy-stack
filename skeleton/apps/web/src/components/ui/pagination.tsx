@@ -99,6 +99,7 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
         {pages.map((item, i) =>
           item === 'ellipsis' ? (
             <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: ellipsis is aria-hidden and stateless, and `pages` is recomputed whole each render — there is no identity to preserve across reorders, which is the reuse bug this rule guards.
               key={`ellipsis-${i}`}
               aria-hidden="true"
               className="inline-flex size-8 select-none items-center justify-center text-muted-foreground"

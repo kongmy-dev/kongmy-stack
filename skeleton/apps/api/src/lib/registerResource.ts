@@ -137,6 +137,18 @@ export function registerResource(
   const resourceName = contract.name
   const resourceNamePlural = `${resourceName}s`
 
+  // `resource()` always sets these, but RouteDef keeps inputSchema optional because
+  // action routes may omit it. Resolve once here so a malformed contract fails at boot
+  // rather than on whichever request first reaches the route.
+  const createInputSchema = contract.createRoute.inputSchema
+  if (!createInputSchema) {
+    throw new Error(`registerResource(${resourceName}): createRoute.inputSchema is required`)
+  }
+  const updateInputSchema = contract.updateRoute.inputSchema
+  if (!updateInputSchema) {
+    throw new Error(`registerResource(${resourceName}): updateRoute.inputSchema is required`)
+  }
+
   // ========================================================================
   // LIST (GET /{resources}?limit&offset)
   // ========================================================================
@@ -240,7 +252,7 @@ export function registerResource(
     ctx.authz.assert(contract.permissions.create)
 
     const body = await c.req.json()
-    const parseResult = contract.createRoute.inputSchema!.safeParse(body)
+    const parseResult = createInputSchema.safeParse(body)
     if (!parseResult.success) {
       const details: Record<string, string[]> = {}
       for (const issue of parseResult.error.issues) {
@@ -301,7 +313,7 @@ export function registerResource(
 
     const id = c.req.param('id') || ''
     const body = await c.req.json()
-    const parseResult = contract.updateRoute.inputSchema!.safeParse(body)
+    const parseResult = updateInputSchema.safeParse(body)
     if (!parseResult.success) {
       const details: Record<string, string[]> = {}
       for (const issue of parseResult.error.issues) {

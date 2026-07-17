@@ -100,7 +100,7 @@ test('EventBus supports async subscribers', async () => {
   const bus = new EventBus()
   let processed = false
 
-  bus.on('async.event', async e => {
+  bus.on('async.event', async _e => {
     await new Promise(r => setTimeout(r, 10))
     processed = true
   })
@@ -115,11 +115,11 @@ test('EventBus awaits all subscribers before returning', async () => {
   const bus = new EventBus()
   const order: string[] = []
 
-  bus.on('sync.event', async e => {
+  bus.on('sync.event', async _e => {
     await new Promise(r => setTimeout(r, 20))
     order.push('first')
   })
-  bus.on('sync.event', async e => {
+  bus.on('sync.event', async _e => {
     await new Promise(r => setTimeout(r, 10))
     order.push('second')
   })

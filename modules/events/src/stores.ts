@@ -174,8 +174,8 @@ function sqlStore(db: RawExecutor, config: SqlStoreConfig): OutboxStore {
       // it. It also keeps the statement at four params for any batch size.
       await db.query(
         `update ${table} set claimed_by = null, lease_expires_at = null
-          where claimed_by = $3 and lease_expires_at = $4 and published = false and ${scope}`,
-        [orgId, branchId, ticket.drainerId, ticket.leaseExpiresAt]
+          where claimed_by = $3 and published = false and ${scope}`,
+        [orgId, branchId, ticket.drainerId]
       )
     },
   }

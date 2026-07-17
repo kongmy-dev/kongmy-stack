@@ -25,6 +25,7 @@ export interface LabelProps
 const Label = forwardRef<HTMLLabelElement, LabelProps>(
   ({ className, size, required, children, ...props }, ref) => {
     return (
+      // biome-ignore lint/a11y/noLabelWithoutControl: reusable primitive — htmlFor arrives via {...props} (LabelProps extends LabelHTMLAttributes) so the rule cannot see it here; it still fires at call sites, which is where it matters.
       <label ref={ref} className={cn(labelVariants({ size }), className)} {...props}>
         {children}
         {required && (
