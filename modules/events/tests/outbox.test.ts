@@ -403,6 +403,49 @@ for (const lane of LANES) {
       expect(stolen).toHaveLength(0)
     })
 
+    test('a released claim does not yank a live one sharing its drainer id', async () => {
+      // The test above uses two distinct drainer ids, so `claimed_by = 'drainer-a'` already matches
+      // nothing and the leaseExpiresAt half of invariant 4 never bites. Two live claims sharing an
+      // id is not exotic — it is the default: drainerId defaults to one const per *process*, so two
+      // concurrent drains in one process (a supervisor serving two tills) differ only by lease.
+      await store.append(tx, [mockEnvelope('ev-1', 'test.event', 1)])
+
+      const ticketA: ClaimTicket = {
+        drainerId: 'drainer-shared',
+        leaseExpiresAt: new Date(Date.now() + 600_000).toISOString(),
+        now: new Date().toISOString(),
+      }
+      expect(await store.claimBatch(ticketA)).toHaveLength(1)
+
+      // A second event arrives and a second drain in the same process claims it under its own lease.
+      // ev-1 is still leased to A, so this claim matches only ev-2.
+      await store.append(tx, [mockEnvelope('ev-2', 'test.event', 2)])
+      const ticketB: ClaimTicket = {
+        drainerId: 'drainer-shared',
+        leaseExpiresAt: new Date(Date.now() + 900_000).toISOString(),
+        now: new Date().toISOString(),
+      }
+      expect((await store.claimBatch(ticketB)).map(e => e.id)).toEqual(['ev-2'])
+
+      // A throws and runs its release. It must free ev-1 and leave B's live claim on ev-2 alone.
+      await store.releaseClaim(ticketA)
+
+      const rows = await db.query(
+        `select id, claimed_by, lease_expires_at from ${lane.table} where published = false order by seq`
+      )
+      const [one, two] = rows.rows as Record<string, unknown>[]
+      expect(one!.lease_expires_at).toBeNull() // ev-1: A's own claim, released
+      expect(two!.claimed_by).toBe('drainer-shared') // ev-2: still B's
+      expect(two!.lease_expires_at).toBe(ticketB.leaseExpiresAt)
+
+      // The harm, named: ev-2 is mid-publish under B. A third drainer must not be handed it.
+      const delivered: string[] = []
+      await drainOutbox(store, async e => {
+        delivered.push(e.id)
+      })
+      expect(delivered).toEqual(['ev-1']) // ev-1 is legitimately free; ev-2 would be a double-delivery
+    })
+
     test('poison event isolation: failing event halts drain, earlier events stay marked', async () => {
       await store.append(tx, [
         mockEnvelope('ev-1', 'test.event', 1),
