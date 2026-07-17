@@ -59,6 +59,25 @@
     {
       "include": ["**/tsconfig*.json", "**/*.jsonc", "**/.vscode/*.json"],
       "json": { "parser": { "allowComments": true } }
+    },
+    {
+      "include": [
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/*.test.js",
+        "**/*.test.jsx",
+        "**/__tests__/**",
+        "**/tests/**",
+        "**/acceptance/**",
+        "**/*.e2e.ts",
+        "**/test-utils.ts"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": { "noExplicitAny": "off", "noImplicitAnyLet": "off" },
+          "style": { "noNonNullAssertion": "off" }
+        }
+      }
     }
   ]
 }
