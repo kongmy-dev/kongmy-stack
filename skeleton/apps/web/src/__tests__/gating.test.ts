@@ -119,7 +119,7 @@ describe('Seam 6: Validation error → form field mapping', () => {
 const simpleInvoiceForm = z.object({
   customerName: z.string().min(1, 'Customer name required'),
   customerEmail: z.string().email('Invalid email'),
-  issuedDate: z.string().refine(val => !isNaN(Date.parse(val)), 'Invalid date'),
+  issuedDate: z.string().refine(val => !Number.isNaN(Date.parse(val)), 'Invalid date'),
 })
 
 describe('Seam 4: Form schema validation', () => {
@@ -181,11 +181,11 @@ describe('Seam 9: i18n string pattern', () => {
     ]
 
     // All should follow the pattern: namespace_key
-    validMessageKeys.forEach(key => {
+    for (const key of validMessageKeys) {
       const parts = key.split('_')
       expect(parts.length).toBeGreaterThanOrEqual(2)
       expect(parts[0]).toMatch(/^[a-z]+$/)
-    })
+    }
   })
 
   test('error code rendering pattern: error_<code_lowercase>', () => {

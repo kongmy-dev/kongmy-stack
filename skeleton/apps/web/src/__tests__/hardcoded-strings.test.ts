@@ -25,14 +25,14 @@ function tsxFiles(dir: string): string[] {
   const files: string[] = []
   try {
     const entries = readdirSync(dir, { withFileTypes: true })
-    entries.forEach(entry => {
+    for (const entry of entries) {
       const full = join(dir, entry.name)
       if (entry.isDirectory()) {
         files.push(...tsxFiles(full))
       } else if (entry.name.endsWith('.tsx')) {
         files.push(full)
       }
-    })
+    }
   } catch (_err) {
     // Directory doesn't exist, skip
   }
@@ -51,29 +51,28 @@ function hardcodedTextNodes(file: string): string[] {
   const lines = content.split('\n')
 
   // Check for hardcoded attributes
-  lines.forEach((line, i) => {
-    let attrMatch
-    while ((attrMatch = ATTRIBUTE_PATTERN.exec(line)) !== null) {
+  for (const [i, line] of lines.entries()) {
+    for (const attrMatch of line.matchAll(ATTRIBUTE_PATTERN)) {
       const value = attrMatch[1]
       if (ALLOWLIST.has(value)) continue
       // Single lowercase tokens are not prose (e.g., wrapped classname)
       if (!value.includes(' ') && value === value.toLowerCase()) continue
       violations.push(`${file}:${i + 1}: [attr] ${value}`)
     }
-  })
+  }
 
   // Check for whole-line text nodes and inline text
-  lines.forEach((line, i) => {
+  for (const [i, line] of lines.entries()) {
     const trimmed = line.trim()
 
     // Skip empty lines and comments
-    if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('/*')) return
+    if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('/*')) continue
 
     // Skip lines with JSX syntax markers
-    if (SYNTAX_CHARS.test(trimmed)) return
+    if (SYNTAX_CHARS.test(trimmed)) continue
 
     // Skip code lines
-    if (CODE_LINE.test(trimmed)) return
+    if (CODE_LINE.test(trimmed)) continue
 
     // Extract text content from JSX tags
     // Match: >Text< or >Text</ patterns that aren't empty/whitespace/variables
@@ -95,7 +94,7 @@ function hardcodedTextNodes(file: string): string[] {
         violations.push(`${file}:${i + 1}: ${text}`)
       }
     }
-  })
+  }
 
   return violations
 }
