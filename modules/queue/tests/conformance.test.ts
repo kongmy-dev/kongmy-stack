@@ -1,4 +1,7 @@
-// Run via `bun run test` — raw `bun test` times out (suite needs --timeout 240000)
+// Each lane drives real jobs through real delays (retryDelay, startAfter) and pg-boss poll
+// cycles — ~12s per lane — so the timing-sensitive tests below carry their own timeout
+// (INTEGRATION_TIMEOUT_MS). That makes every invocation pass equally: raw `bun test`, an IDE
+// runner, or `bun run test` — none depend on a `--timeout` CLI flag being remembered.
 
 /**
  * Conformance Test Suite for Queue Module
@@ -26,6 +29,12 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+// A lane runs six assertions back-to-back over real sleeps + pg-boss poll intervals — ~12s in
+// practice, and bounded near ~40s by the polling loops even if the queue degrades. bun's 5s
+// default cuts that off mid-lane (the two lane tests fail at exactly 5001ms), so every
+// timing-sensitive test sets this explicitly rather than relying on the runner's default.
+const INTEGRATION_TIMEOUT_MS = 60_000
 
 interface TestLane {
   name: string
@@ -298,15 +307,23 @@ async function runLane(lane: TestLane): Promise<void> {
  * Test suites per lane
  */
 describe('Queue Conformance Suite', () => {
-  it('PGlite in-memory: all assertions pass', async () => {
-    const lane = await createMemoryLane()
-    await runLane(lane)
-  })
+  it(
+    'PGlite in-memory: all assertions pass',
+    async () => {
+      const lane = await createMemoryLane()
+      await runLane(lane)
+    },
+    INTEGRATION_TIMEOUT_MS
+  )
 
-  it('PGlite file-backed: all assertions pass', async () => {
-    const lane = await createFileLane()
-    await runLane(lane)
-  })
+  it(
+    'PGlite file-backed: all assertions pass',
+    async () => {
+      const lane = await createFileLane()
+      await runLane(lane)
+    },
+    INTEGRATION_TIMEOUT_MS
+  )
 
   // skipIf, not an `if (lane)` inside the body: without QUEUE_PG_DSN the body asserts nothing, and
   // a test that asserts nothing must report "skipped" rather than a green "all assertions pass".
@@ -316,7 +333,8 @@ describe('Queue Conformance Suite', () => {
       const lane = await createPostgresLane()
       if (!lane) throw new Error('QUEUE_PG_DSN set but the PostgreSQL lane failed to initialise')
       await runLane(lane)
-    }
+    },
+    INTEGRATION_TIMEOUT_MS
   )
 })
 
@@ -348,33 +366,37 @@ Status: ${process.env.QUEUE_PG_DSN ? 'Testing all 3 lanes' : 'Testing 2 lanes (P
  * the interface promised tuning that never happened, which is worse than not offering it.
  */
 describe('WorkOptions are honoured, not decorative', () => {
-  it('concurrency runs that many handlers in parallel', async () => {
-    const queue = await pgbossQueueMemory()
-    try {
-      const name = `conc-${Date.now()}`
-      for (let i = 0; i < 6; i++) await queue.enqueue(name, { n: i })
+  it(
+    'concurrency runs that many handlers in parallel',
+    async () => {
+      const queue = await pgbossQueueMemory()
+      try {
+        const name = `conc-${Date.now()}`
+        for (let i = 0; i < 6; i++) await queue.enqueue(name, { n: i })
 
-      let inFlight = 0
-      let maxInFlight = 0
-      await queue.work(
-        name,
-        async () => {
-          inFlight++
-          maxInFlight = Math.max(maxInFlight, inFlight)
-          await new Promise(r => setTimeout(r, 300))
-          inFlight--
-        },
-        { concurrency: 3, pollIntervalMs: 500 }
-      )
+        let inFlight = 0
+        let maxInFlight = 0
+        await queue.work(
+          name,
+          async () => {
+            inFlight++
+            maxInFlight = Math.max(maxInFlight, inFlight)
+            await new Promise(r => setTimeout(r, 300))
+            inFlight--
+          },
+          { concurrency: 3, pollIntervalMs: 500 }
+        )
 
-      await new Promise(r => setTimeout(r, 3000))
-      // Serial processing would never show more than one handler in flight.
-      expect(maxInFlight).toBeGreaterThan(1)
-      expect(maxInFlight).toBeLessThanOrEqual(3)
-    } finally {
-      await queue.stop()
-    }
-  })
+        await new Promise(r => setTimeout(r, 3000))
+        // Serial processing would never show more than one handler in flight.
+        expect(maxInFlight).toBeGreaterThan(1)
+        expect(maxInFlight).toBeLessThanOrEqual(3)
+      } finally {
+        await queue.stop()
+      }
+    },
+    INTEGRATION_TIMEOUT_MS
+  )
 
   it('rejects a pollIntervalMs the lane cannot honour instead of dropping it', async () => {
     const queue = await pgbossQueueMemory()

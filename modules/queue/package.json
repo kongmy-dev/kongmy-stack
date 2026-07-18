@@ -13,7 +13,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "bun test --timeout 240000",
+    "test": "bun test",
     "verify": "bun run typecheck && bun run test && bun run test:restart",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "test:restart": "bun tests/restart/run.ts"
