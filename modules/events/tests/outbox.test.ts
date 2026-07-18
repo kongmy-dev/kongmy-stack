@@ -506,13 +506,17 @@ describe('the OutboxStore seam', () => {
    * prove the concurrency semantics the way the SQL lanes do. What it proves is that the drain
    * carries no hidden dependency on a database, i.e. that the seam is real.
    */
+  interface Row {
+    env: EventEnvelope
+    published: boolean
+    claimedBy: string | null
+    leaseExpiresAt: string | null
+  }
+  // append ignores its tx in the memory lane, so a no-op executor stands in for the
+  // RawExecutor the OutboxStore signature asks for — no database behind this store.
+  const noExec: RawExecutor = { query: async () => ({ rows: [] }) }
+
   function memoryStore(): OutboxStore & { rows: Map<string, Row> } {
-    interface Row {
-      env: EventEnvelope
-      published: boolean
-      claimedBy: string | null
-      leaseExpiresAt: string | null
-    }
     const rows = new Map<string, Row>()
     return {
       rows,
@@ -553,7 +557,7 @@ describe('the OutboxStore seam', () => {
 
   test('the drain works against a store with no database behind it', async () => {
     const store = memoryStore()
-    await store.append(store, [mockEnvelope('ev-2', 'test', 2), mockEnvelope('ev-1', 'test', 1)])
+    await store.append(noExec, [mockEnvelope('ev-2', 'test', 2), mockEnvelope('ev-1', 'test', 1)])
 
     const published: EventEnvelope[] = []
     const count = await drainOutbox(store, async e => {
@@ -572,9 +576,9 @@ describe('the OutboxStore seam', () => {
     // method that is never invoked. This asserts the seam no longer asks: the store below has no
     // append, names no transaction type, and drains.
     //
-    // The assertion is at runtime, not in the types: `drainOnly` has no `append` property at all,
-    // so a drain that reached for one TypeErrors here rather than failing a typecheck. That is on
-    // purpose — modules/*/tsconfig.json excludes tests/, so tsc never reads this file.
+    // `drainOnly` is typed as OutboxDrainStore, which declares no `append`, and drainOutbox
+    // accepts it — so the seam holds at compile time now that this file is typechecked (via
+    // tsconfig.test.json). The runtime call below then confirms the drain never reaches for one.
     const rows = [mockEnvelope('ev-2', 'test', 2), mockEnvelope('ev-1', 'test', 1)]
     const published = new Set<string>()
 
@@ -599,7 +603,7 @@ describe('the OutboxStore seam', () => {
 
   test('poison isolation and claim release hold for a foreign store too', async () => {
     const store = memoryStore()
-    await store.append(store, [
+    await store.append(noExec, [
       mockEnvelope('ev-1', 'test', 1),
       mockEnvelope('ev-poison', 'test', 2),
       mockEnvelope('ev-3', 'test', 3),

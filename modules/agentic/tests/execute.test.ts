@@ -311,7 +311,7 @@ test('MCP tools/list filters by authz.can()', async () => {
   })
 
   const res = await handler(req)
-  const data = await res.json()
+  const data: any = await res.json()
 
   // Only readable tool should appear
   const toolNames = data.result.tools.map((t: any) => t.name)
@@ -344,7 +344,7 @@ test('MCP tools/call delegates to registry.execute (same audit path)', async () 
   })
 
   const res = await handler(req)
-  const data = await res.json()
+  const data: any = await res.json()
 
   expect(data.result.isError).toBe(false)
   expect(data.result.content[0].text).toContain('Fetched item xyz')
@@ -370,7 +370,7 @@ test('MCP JSON-RPC error handling', async () => {
     body: '{invalid json}',
   })
   let res = await handler(req)
-  let data = await res.json()
+  let data: any = await res.json()
   expect(data.error.code).toBe(-32700)
 
   // Missing method
@@ -444,7 +444,7 @@ test('DEFECT 1 FIX: MCP tools/call respects autonomy threading (default suggest)
   })
 
   const res1 = await handler1(req1)
-  const data1 = await res1.json()
+  const data1: any = await res1.json()
 
   expect(handlerCalled).toBe(false) // Handler should NOT be called at suggest level
   expect(data1.result.isError).toBe(false) // but result is ok (draft)
@@ -473,7 +473,7 @@ test('DEFECT 1 FIX: MCP tools/call respects autonomy threading (default suggest)
   })
 
   const res2 = await handler2(req2)
-  const data2 = await res2.json()
+  const data2: any = await res2.json()
 
   expect(handlerCalled).toBe(true) // Handler runs at auto level
   expect(data2.result.isError).toBe(false)
@@ -506,7 +506,7 @@ test('DEFECT 2 FIX: MCP tools/call denied attempt audits (outcome=denied)', asyn
   })
 
   const res = await handler(req)
-  const data = await res.json()
+  const data: any = await res.json()
 
   // Response must be isError:true (ok:false from registry.execute)
   expect(data.result.isError).toBe(true)

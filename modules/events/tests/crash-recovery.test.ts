@@ -151,7 +151,7 @@ test('crash recovery: real SIGKILL proves durability + per-event mark isolation'
 
     // Verify DB final state: all marked as published
     const db3 = new PGlite(dbPath)
-    const remainingUnpublished = await db3.query(
+    const remainingUnpublished = await db3.query<{ cnt: number }>(
       'select count(*) as cnt from event_outbox where published = false'
     )
     expect(remainingUnpublished.rows[0].cnt).toBe(0)
@@ -206,7 +206,9 @@ test('crash recovery: throw-based crash simulates poison event halt', async () =
 
     // Verify published state: e1 marked, e2 and e3 unpublished
     const db3 = new PGlite(dbPath)
-    const stateBefore = await db3.query('select id, published from event_outbox order by seq')
+    const stateBefore = await db3.query<{ id: string; published: boolean }>(
+      'select id, published from event_outbox order by seq'
+    )
     expect(stateBefore.rows[0].published).toBe(true) // e1 marked
     expect(stateBefore.rows[1].published).toBe(false) // e2 not marked
     expect(stateBefore.rows[2].published).toBe(false) // e3 not marked

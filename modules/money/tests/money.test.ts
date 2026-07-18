@@ -92,7 +92,7 @@ describe('Money VO - Property-based tests', () => {
             const result1 = allocateByRatios(money, weights)
             const result2 = allocateByRatios(money, weights)
 
-            return result1.parts.every((p, i) => p.equals(result2.parts[i]))
+            return result1.parts.every((p, i) => p.equals(result2.parts[i]!))
           }
         ),
         { numRuns: 100 }
@@ -208,7 +208,7 @@ describe('Money VO - Edge cases', () => {
     const total = Money.ofMinor(1000, 'MYR')
     const result = allocateByWeights(total, [1])
     expect(result.parts).toHaveLength(1)
-    expect(result.parts[0].equals(total)).toBe(true)
+    expect(result.parts[0]!.equals(total)).toBe(true)
     expect(result.remainder).toBe(0)
   })
 
@@ -333,8 +333,8 @@ describe('Allocation algorithm', () => {
     const total = Money.ofMinor(100, 'MYR')
     const result = allocateByWeights(total, [10, 20, 30])
     // Largest ratio should get more
-    expect(result.parts[2].minor).toBeGreaterThanOrEqual(result.parts[1].minor)
-    expect(result.parts[1].minor).toBeGreaterThanOrEqual(result.parts[0].minor)
+    expect(result.parts[2]!.minor).toBeGreaterThanOrEqual(result.parts[1]!.minor)
+    expect(result.parts[1]!.minor).toBeGreaterThanOrEqual(result.parts[0]!.minor)
   })
 
   it('verify no lost cents (sum exactly equals total)', () => {
