@@ -106,16 +106,18 @@ async function findPackagesWithVerify(): Promise<Array<{ name: string; dir: stri
 }
 
 /**
- * Gate modules/ against skeleton's biome config (modules/biome.json extends it).
+ * Gate modules/ against skeleton's biome config (modules/biome.json extends it),
+ * for both `format` and `lint`.
  *
  * This is not cosmetics. `add.ts` vendors modules/<name> into a consumer's
- * packages/<name>, where skeleton's `ci` — which now runs format:check — is what
- * grades them. An unformatted module therefore lands as a red CI in someone
- * else's repo, and they cannot fix it locally: a reformatted copy diverges from
- * its .vendor.json hashes, and add.ts then refuses the next pull. Formatting is
- * the template's problem to solve before it ships, not the consumer's after.
+ * packages/<name>, where skeleton's `ci` — which runs format:check AND lint — is
+ * what grades them. An unformatted or lint-dirty module therefore lands as a red
+ * CI in someone else's repo, and they cannot fix it locally: a modified copy
+ * diverges from its .vendor.json hashes, and add.ts then refuses the next pull.
+ * Clean is the template's problem to solve before it ships, not the consumer's
+ * after.
  */
-async function checkModulesFormat(): Promise<boolean> {
+async function checkModulesBiome(subcommand: "format" | "lint"): Promise<boolean> {
   const biome = path.resolve("skeleton/node_modules/.bin/biome");
   try {
     await fs.stat(biome);
@@ -127,14 +129,14 @@ async function checkModulesFormat(): Promise<boolean> {
     return false;
   }
 
-  const proc = spawn([biome, "format", "."], { cwd: "modules", stdout: "pipe", stderr: "pipe" });
+  const proc = spawn([biome, subcommand, "."], { cwd: "modules", stdout: "pipe", stderr: "pipe" });
   if ((await proc.exited) === 0) {
-    console.log("✓ modules format\n");
+    console.log(`✓ modules ${subcommand}\n`);
     return true;
   }
 
   const out = await Bun.readableStreamToText(proc.stdout!);
-  console.error("✗ modules are not biome-clean — run `bun run format` in modules/");
+  console.error(`✗ modules fail biome ${subcommand} — run \`bun run ${subcommand}\` in modules/`);
   console.error(out.split("\n").slice(-25).join("\n"));
   return false;
 }
@@ -168,14 +170,15 @@ async function checkRootScripts(): Promise<boolean> {
 async function main() {
   console.log("🔍 Discovering packages with verify scripts...\n");
 
-  const modulesFormatOk = await checkModulesFormat();
+  const modulesFormatOk = await checkModulesBiome("format");
+  const modulesLintOk = await checkModulesBiome("lint");
   const rootScriptsOk = await checkRootScripts();
 
   const packages = await findPackagesWithVerify();
 
   if (packages.length === 0) {
     console.log("ℹ️  No packages with verify scripts found");
-    process.exit(modulesFormatOk && rootScriptsOk ? 0 : 1);
+    process.exit(modulesFormatOk && modulesLintOk && rootScriptsOk ? 0 : 1);
   }
 
   console.log(`Found ${packages.length} package(s) with verify scripts:\n`);
@@ -241,6 +244,7 @@ async function main() {
 
   console.log("-".repeat(60));
   console.log("modules format".padEnd(40) + (modulesFormatOk ? "✓ PASS" : "✗ FAIL"));
+  console.log("modules lint".padEnd(40) + (modulesLintOk ? "✓ PASS" : "✗ FAIL"));
   console.log("root scripts tests".padEnd(40) + (rootScriptsOk ? "✓ PASS" : "✗ FAIL"));
   console.log(
     `Total: ${passCount}/${results.length} passed ${passCount === results.length ? "✓" : "✗"} (${totalTime}ms)`
@@ -249,6 +253,11 @@ async function main() {
 
   if (!modulesFormatOk) {
     console.error("❌ modules are not biome-clean");
+    process.exit(1);
+  }
+
+  if (!modulesLintOk) {
+    console.error("❌ modules have lint violations");
     process.exit(1);
   }
 

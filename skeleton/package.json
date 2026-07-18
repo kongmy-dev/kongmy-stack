@@ -10,7 +10,7 @@
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "ci": "bun run format:check && bun run typecheck && bun run boundary-check && bun scripts/check-contracts.ts && bun scripts/check-skill-refs.ts && bun run test",
+    "ci": "bun run format:check && bun run lint && bun run typecheck && bun run boundary-check && bun scripts/check-contracts.ts && bun scripts/check-skill-refs.ts && bun run test",
     "boundary-check": "dependency-cruiser --config .dependency-cruiser.cjs .",
     "test": "bun test",
     "dev": "bun run --cwd apps/api dev",
