@@ -115,10 +115,11 @@ describe('Tracing + Metrics Integration (ADR-0010)', () => {
       await testApp.app.request('/health');
 
       const metrics = getMetrics();
-      expect(metrics.requestDurations['GET /health']).toBeTruthy();
-      expect(metrics.requestDurations['GET /health'].length).toBe(2);
+      const durations = metrics.requestDurations['GET /health'];
+      expect(durations).toBeTruthy();
+      expect(durations?.length).toBe(2);
       // Duration is recorded (may be 0-1ms for fast requests)
-      expect(metrics.requestDurations['GET /health'][0]).toBeGreaterThanOrEqual(0);
+      expect(durations?.[0]).toBeGreaterThanOrEqual(0);
     });
   });
 

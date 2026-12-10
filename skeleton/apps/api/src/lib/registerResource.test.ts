@@ -13,7 +13,7 @@ import { beforeAll, describe, expect, it } from 'bun:test';
 import { resource } from '@kongmy-stack/contract';
 import { ValidationError } from '@kongmy-stack/core';
 import { z } from 'zod';
-import { createTestApp } from '../test-utils.ts';
+import { createTestApp, jsonBody } from '../test-utils.ts';
 import { type ResourceServiceHandlers, registerResource } from './registerResource.ts';
 
 // ============================================================================
@@ -190,7 +190,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
     });
 
     expect(res.status).toBe(201);
-    const created = await res.json();
+    const created = await jsonBody(res);
     expect(created.id).toMatch(/^prod_/);
     expect(created.name).toBe('Test Product');
     expect(created.price).toBe(10000);
@@ -205,7 +205,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
     });
 
     expect(res.status).toBe(200);
-    const result = await res.json();
+    const result = await jsonBody(res);
     expect(result.data).toBeInstanceOf(Array);
     expect(result.meta).toBeDefined();
     expect(result.meta.limit).toBe(10);
@@ -223,7 +223,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
       body: JSON.stringify({ name: 'Get Test', price: 5000 })
     });
 
-    const created = await createRes.json();
+    const created = await jsonBody(createRes);
     const id = created.id;
 
     // Then get
@@ -235,7 +235,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
     });
 
     expect(getRes.status).toBe(200);
-    const fetched = await getRes.json();
+    const fetched = await jsonBody(getRes);
     expect(fetched.id).toBe(id);
     expect(fetched.name).toBe('Get Test');
   });
@@ -252,7 +252,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
       body: JSON.stringify({ name: 'Update Test', price: 3000 })
     });
 
-    const created = await createRes.json();
+    const created = await jsonBody(createRes);
     const id = created.id;
 
     // Then update
@@ -267,7 +267,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
     });
 
     expect(updateRes.status).toBe(200);
-    const updated = await updateRes.json();
+    const updated = await jsonBody(updateRes);
     expect(updated.id).toBe(id);
     expect(updated.price).toBe(4000);
   });
@@ -284,7 +284,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
       body: JSON.stringify({ name: 'Delete Test', price: 1000 })
     });
 
-    const created = await createRes.json();
+    const created = await jsonBody(createRes);
     const id = created.id;
 
     // Then delete
@@ -297,7 +297,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
     });
 
     expect(deleteRes.status).toBe(200);
-    const result = await deleteRes.json();
+    const result = await jsonBody(deleteRes);
     expect(result.success).toBe(true);
   });
 
@@ -311,7 +311,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
     });
 
     expect(res.status).toBe(401);
-    const error = await res.json();
+    const error = await jsonBody(res);
     expect(error.error.code).toBe('UNAUTHORIZED');
   });
 
@@ -331,7 +331,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
     });
 
     expect(res.status).toBe(403);
-    const error = await res.json();
+    const error = await jsonBody(res);
     expect(error.error.code).toBe('FORBIDDEN');
   });
 
@@ -351,7 +351,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
     });
 
     expect(res.status).toBe(422);
-    const error = await res.json();
+    const error = await jsonBody(res);
     expect(error.error.code).toBe('VALIDATION_ERROR');
     expect(error.error.details).toBeDefined();
   });
@@ -374,7 +374,7 @@ describe('registerResource: generality proof (minimal second resource)', () => {
     });
 
     expect(res.status).toBe(201);
-    const created = await res.json();
+    const created = await jsonBody(res);
     const productId = created.id;
 
     // Query audit_log to verify entry was written

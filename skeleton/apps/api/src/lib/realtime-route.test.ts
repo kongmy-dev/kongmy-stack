@@ -7,7 +7,7 @@
  */
 
 import { beforeAll, describe, expect, it } from 'bun:test';
-import { createTestApp } from '../test-utils.ts';
+import { createTestApp, jsonBody } from '../test-utils.ts';
 
 describe('Realtime SSE Endpoint', () => {
   let testApp: Awaited<ReturnType<typeof createTestApp>>;
@@ -24,7 +24,7 @@ describe('Realtime SSE Endpoint', () => {
     });
     expect(response.status).toBe(401);
 
-    const json = await response.json();
+    const json = await jsonBody(response);
     expect(json.error.code).toBe('UNAUTHORIZED');
   });
 

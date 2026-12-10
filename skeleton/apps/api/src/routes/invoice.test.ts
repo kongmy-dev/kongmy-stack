@@ -9,7 +9,7 @@
  */
 
 import { beforeAll, describe, expect, it } from 'bun:test';
-import { createTestApp, createTestInvoice } from '../test-utils.ts';
+import { createTestApp, createTestInvoice, jsonBody } from '../test-utils.ts';
 
 describe('Invoice API (contract tests)', () => {
   let testApp: Awaited<ReturnType<typeof createTestApp>>;
@@ -25,7 +25,7 @@ describe('Invoice API (contract tests)', () => {
   it('GET /health returns 200 ok', async () => {
     const res = await testApp.app.request('/health');
     expect(res.status).toBe(200);
-    const data = await res.json();
+    const data = await jsonBody(res);
     expect(data.ok).toBe(true);
   });
 
@@ -51,7 +51,7 @@ describe('Invoice API (contract tests)', () => {
     });
 
     expect(res.status).toBe(201);
-    const created = await res.json();
+    const created = await jsonBody(res);
 
     // Response shape per ADR-0004: bare object for single resource
     expect(created.id).toBeDefined();
@@ -77,7 +77,7 @@ describe('Invoice API (contract tests)', () => {
     });
 
     expect(res.status).toBe(201);
-    const created = await res.json();
+    const created = await jsonBody(res);
     const invoiceId = created.id;
 
     // Query audit_log via rawDb to verify the entry was written
@@ -114,7 +114,7 @@ describe('Invoice API (contract tests)', () => {
     });
 
     expect(res.status).toBe(422);
-    const error = await res.json();
+    const error = await jsonBody(res);
 
     // Error envelope per ADR-0004: { error: { code, message, details } } + requestId
     expect(error.error).toBeDefined();
@@ -137,7 +137,7 @@ describe('Invoice API (contract tests)', () => {
     });
 
     expect(res.status).toBe(403);
-    const error = await res.json();
+    const error = await jsonBody(res);
     expect(error.error.code).toBe('FORBIDDEN');
   });
 
@@ -154,7 +154,7 @@ describe('Invoice API (contract tests)', () => {
     });
 
     expect(res.status).toBe(200);
-    const result = await res.json();
+    const result = await jsonBody(res);
 
     // List response envelope per ADR-0004: { data, meta }
     expect(result.data).toBeInstanceOf(Array);
@@ -181,7 +181,7 @@ describe('Invoice API (contract tests)', () => {
       body: JSON.stringify(createTestInvoice())
     });
 
-    const invoice = await created.json();
+    const invoice = await jsonBody(created);
     const id = invoice.id;
 
     // Then fetch it
@@ -193,7 +193,7 @@ describe('Invoice API (contract tests)', () => {
     });
 
     expect(res.status).toBe(200);
-    const fetched = await res.json();
+    const fetched = await jsonBody(res);
     expect(fetched.id).toBe(id);
     expect(fetched.status).toBe('draft');
   });
@@ -207,7 +207,7 @@ describe('Invoice API (contract tests)', () => {
     });
 
     expect(res.status).toBe(404);
-    const error = await res.json();
+    const error = await jsonBody(res);
     expect(error.error.code).toBe('NOT_FOUND');
   });
 
@@ -227,7 +227,7 @@ describe('Invoice API (contract tests)', () => {
       body: JSON.stringify(createTestInvoice())
     });
 
-    const invoice = await created.json();
+    const invoice = await jsonBody(created);
     const id = invoice.id;
 
     // Update
@@ -243,7 +243,7 @@ describe('Invoice API (contract tests)', () => {
     });
 
     expect(res.status).toBe(200);
-    const updated = await res.json();
+    const updated = await jsonBody(res);
     expect(updated.id).toBe(id);
     expect(updated.customerName).toBe('Updated Name');
   });
@@ -264,7 +264,7 @@ describe('Invoice API (contract tests)', () => {
       body: JSON.stringify(createTestInvoice())
     });
 
-    const invoice = await created.json();
+    const invoice = await jsonBody(created);
     const id = invoice.id;
 
     // Delete
@@ -278,7 +278,7 @@ describe('Invoice API (contract tests)', () => {
     });
 
     expect(res.status).toBe(200);
-    const result = await res.json();
+    const result = await jsonBody(res);
     expect(result.success).toBe(true);
   });
 
@@ -323,7 +323,7 @@ describe('Invoice API (contract tests)', () => {
     });
 
     expect(res.status).toBe(404);
-    const error = await res.json();
+    const error = await jsonBody(res);
     expect(error.requestId).toBe('req_tracking_test');
     expect(error.traceId).toBeDefined();
   });

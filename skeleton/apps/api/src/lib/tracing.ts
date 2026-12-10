@@ -54,6 +54,7 @@ function parseTraceparent(header: string): {
 
   // Validate format
   if (version !== '00') return null; // Only support v1
+  if (traceId === undefined || parentId === undefined || traceFlags === undefined) return null;
   if (!/^[0-9a-f]{32}$/.test(traceId)) return null;
   if (!/^[0-9a-f]{16}$/.test(parentId)) return null;
   if (!/^[0-9a-f]{2}$/.test(traceFlags)) return null;

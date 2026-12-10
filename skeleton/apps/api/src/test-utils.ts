@@ -22,6 +22,10 @@ import { createApp, env } from './main.ts';
  * Seeds database with test users + roles (admin@dev.local, clerk@dev.local).
  * Uses headerMockProvider (default for NODE_ENV=test) for seam testing with x-headers.
  */
+export async function jsonBody(res: Response): Promise<any> {
+  return res.json();
+}
+
 export async function createTestApp() {
   const db = await createInMemoryAdapter();
 
