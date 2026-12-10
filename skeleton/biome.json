@@ -1,22 +1,21 @@
 {
-  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
-  "vcs": {
-    "enabled": true,
-    "clientKind": "git",
-    "useIgnoreFile": true
-  },
+  "$schema": "https://biomejs.dev/schemas/2.5.14/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
     "ignoreUnknown": true,
-    "ignore": [
-      "node_modules",
-      "dist",
-      "build",
-      ".next",
-      "coverage",
-      "test-results",
-      "playwright-report",
-      "**/paraglide/**",
-      "**/src/lib/generated/**"
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/build",
+      "!**/.next",
+      "!**/.turbo",
+      "!**/coverage",
+      "!**/test-results",
+      "!**/playwright-report",
+      "!**/*.gen.ts",
+      "!**/paraglide",
+      "!**/src/lib/generated"
     ]
   },
   "formatter": {
@@ -26,57 +25,63 @@
     "lineWidth": 100,
     "lineEnding": "lf"
   },
-  "linter": {
-    "enabled": true,
-    "rules": {
-      "recommended": true,
-      "style": {
-        "noUnusedTemplateLiteral": "error",
-        "useConst": "error",
-        "useImportType": "warn"
-      },
-      "suspicious": {
-        "noExplicitAny": "error",
-        "noDoubleEquals": "error",
-        "noImplicitAnyLet": "error"
-      },
-      "correctness": {
-        "noUnusedVariables": "error",
-        "noConstAssign": "error"
-      }
-    }
-  },
   "javascript": {
     "formatter": {
       "quoteStyle": "single",
-      "trailingCommas": "es5",
-      "semicolons": "asNeeded",
-      "arrowParentheses": "asNeeded"
+      "jsxQuoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "none",
+      "arrowParentheses": "always"
+    }
+  },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noUnusedVariables": "error",
+        "noUnusedImports": "error",
+        "noUnusedFunctionParameters": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noImplicitAnyLet": "error",
+        "noAssignInExpressions": "error",
+        "noConsole": "error",
+        "noFocusedTests": "error",
+        "noSkippedTests": "error"
+      },
+      "style": {
+        "noEnum": "error",
+        "noNonNullAssertion": "error",
+        "noParameterAssign": "error",
+        "noUselessElse": "error"
+      }
     }
   },
   "overrides": [
     {
-      "include": ["**/tsconfig*.json", "**/*.jsonc", "**/.vscode/*.json"],
-      "json": { "parser": { "allowComments": true } }
-    },
-    {
-      "include": [
+      "includes": [
         "**/*.test.ts",
         "**/*.test.tsx",
-        "**/*.test.js",
-        "**/*.test.jsx",
-        "**/__tests__/**",
-        "**/tests/**",
-        "**/acceptance/**",
         "**/*.e2e.ts",
-        "**/test-utils.ts"
+        "**/test/**",
+        "**/tests/**",
+        "**/__tests__/**",
+        "**/test-utils.ts",
+        "**/acceptance/**"
       ],
       "linter": {
         "rules": {
-          "suspicious": { "noExplicitAny": "off", "noImplicitAnyLet": "off" },
+          "suspicious": { "noExplicitAny": "off" },
           "style": { "noNonNullAssertion": "off" }
         }
       }
+    },
+    {
+      "includes": ["**/scripts/**", "**/tooling/**", "**/acceptance/**", "**/cli.ts", "**/*-cli.ts"],
+      "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
     }
   ]
 }

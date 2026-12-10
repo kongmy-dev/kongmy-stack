@@ -10,10 +10,11 @@
     "apps/*"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit -p packages/contract && tsc --noEmit -p packages/core && tsc --noEmit -p packages/db && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web",
-    "lint": "biome lint .",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p packages/contract && tsc --noEmit -p packages/core && tsc --noEmit -p packages/db && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web",
+    "lint": "biome check --error-on-warnings .",
+    "lint:fix": "biome check --write .",
     "format": "biome format --write .",
-    "format:check": "biome format .",
+    "format:check": "biome format --error-on-warnings .",
     "ci": "bun run format:check && bun run lint && bun run typecheck && bun run boundary-check && bun scripts/check-contracts.ts && bun scripts/check-skill-refs.ts && bun run test",
     "boundary-check": "dependency-cruiser --config .dependency-cruiser.cjs .",
     "test": "bun test",
