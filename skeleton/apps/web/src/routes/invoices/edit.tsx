@@ -29,7 +29,7 @@ import * as m from '../../paraglide/messages.js';
 // Extract the ID from the window location
 function getInvoiceIdFromUrl(): string {
   const match = window.location.pathname.match(/\/invoices\/([^/]+)\/edit/);
-  return match ? match[1] : '';
+  return match?.[1] ?? '';
 }
 
 export default function EditInvoicePage() {

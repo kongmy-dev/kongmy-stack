@@ -56,8 +56,8 @@ export default function CreateInvoicePage() {
       customerName: '',
       customerEmail: '',
       number: '',
-      issuedDate: new Date().toISOString().split('T')[0],
-      dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      issuedDate: new Date().toISOString().slice(0, 10),
+      dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
       currency: 'MYR',
       lineItems: lineItems,
       subtotal: 0,
@@ -262,9 +262,11 @@ export default function CreateInvoicePage() {
                   placeholder={m.invoices_description()}
                   value={item.description}
                   onChange={(e) => {
-                    const updated = [...lineItems];
-                    updated[index].description = e.target.value;
-                    syncLineItems(updated);
+                    syncLineItems(
+                      lineItems.map((row, i) =>
+                        i === index ? { ...row, description: e.target.value } : row
+                      )
+                    );
                   }}
                   className="rounded border border-gray-300 px-2 py-1 text-sm"
                   data-testid="line-item-description-input"
@@ -274,9 +276,11 @@ export default function CreateInvoicePage() {
                   placeholder={m.invoices_quantity()}
                   value={item.quantity}
                   onChange={(e) => {
-                    const updated = [...lineItems];
-                    updated[index].quantity = Number(e.target.value) || 0;
-                    syncLineItems(updated);
+                    syncLineItems(
+                      lineItems.map((row, i) =>
+                        i === index ? { ...row, quantity: Number(e.target.value) || 0 } : row
+                      )
+                    );
                   }}
                   className="rounded border border-gray-300 px-2 py-1 text-sm"
                   data-testid="line-item-quantity-input"
@@ -286,9 +290,11 @@ export default function CreateInvoicePage() {
                   placeholder={m.invoices_unit_price()}
                   value={item.unitPrice}
                   onChange={(e) => {
-                    const updated = [...lineItems];
-                    updated[index].unitPrice = Number(e.target.value) || 0;
-                    syncLineItems(updated);
+                    syncLineItems(
+                      lineItems.map((row, i) =>
+                        i === index ? { ...row, unitPrice: Number(e.target.value) || 0 } : row
+                      )
+                    );
                   }}
                   className="rounded border border-gray-300 px-2 py-1 text-sm"
                   data-testid="line-item-price-input"

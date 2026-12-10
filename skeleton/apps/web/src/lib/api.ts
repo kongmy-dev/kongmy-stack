@@ -27,15 +27,21 @@ interface ApiErrorResponse {
  * Used for error→form/toast mapping.
  */
 export class ApiError extends Error {
-  name = 'ApiError';
+  override name = 'ApiError';
+  code: string;
+  statusCode: number;
+  details: Record<string, unknown> | undefined;
 
   constructor(
-    public code: string,
-    public statusCode: number,
+    code: string,
+    statusCode: number,
     message: string,
-    public details?: Record<string, unknown>
+    details?: Record<string, unknown>
   ) {
     super(message);
+    this.code = code;
+    this.statusCode = statusCode;
+    this.details = details;
   }
 
   static isValidationError(err: unknown): err is ApiError & { code: 'VALIDATION_ERROR' } {
