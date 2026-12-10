@@ -106,5 +106,6 @@ Skeleton (`apps/{api,web}`, `packages/{contract,core,db}`) plus five modules: `m
 - `bun test` runs a package's files in one process: a leaked PGlite handle or a pending timer shows up as exit 99 with every test passing, or as another file's memory peak.
 - A slow integration test sets its own timeout; no blanket `--timeout` flag, so `bun test` and `bun run test` agree.
 - Run Biome through the pinned binary (`bun run lint`); `bunx biome` in `modules/` resolves a name-squatted 0.3.3.
+- Bun, TypeScript and Biome are pinned exactly (`.bun-version`, `packageManager`, `bunfig.toml` `install.exact`); every dependency is exact. After moving TypeScript, run `depcruise --info`: a dependency-cruiser that doesn't list the installed TypeScript cruises zero `.ts` files and `boundary-check` passes vacuously.
 - `typecheck` chains with `&&`: one package's errors hide the next package's.
 - An ORDER BY on `created_at` alone ties for rows written together; end it on the id.
