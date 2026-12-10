@@ -27,6 +27,7 @@ First consumer and forcing function: **a private POS product** — build order =
 - **Core:** TypeScript, pure, zero I/O. KMP core is an optional variant for mobile-sharing projects only.
 - **Frontend:** TanStack Router (file-based, typed search params) + TanStack Query. Forms: react-hook-form + `zodResolver(contract.X)`. State rule: server→Query, URL→search params, rest→zustand sparingly. `features/` folders (route pieces + queryOptions + forms + columns together).
 - **UI:** vendored components pulled from the **sapphire-ui registry** (see Boundaries). Sapphire tokens (`theme.css`) are the default skin; reskin per client via token overrides, never by forking upstream.
+- **Coding standard:** `skeleton/.claude/skills/typescript-bun-standard` — every rule names its check; clones inherit it.
 - **Tooling:** Bun (pm/runtime/test/workspaces) · Biome · dependency-cruiser · fast-check (money/domain) · no Turbo. `bun run ci` = format + typecheck + boundaries + contracts + skill-refs + tests. The workflow runs `bun run ci`, not a restatement of it — one definition, or they drift.
 - **Money:** VO module (`decimal.js` internal), wire = integer minor units.
 - **Next.js:** never in this repo — only for public SEO surfaces, which are out of template scope.

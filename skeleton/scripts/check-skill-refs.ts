@@ -107,8 +107,10 @@ for (const { skillName, content } of skillFiles) {
     if (seenPaths.has(refPath)) continue
     seenPaths.add(refPath)
 
-    const fullPath = path.join(skeletonRoot, refPath)
-    if (!fs.existsSync(fullPath)) {
+    // A skill cites its own references/ and assets/ relative to its folder.
+    const fromRoot = path.join(skeletonRoot, refPath)
+    const fromSkill = path.join(skillDir, skillName, refPath)
+    if (!fs.existsSync(fromRoot) && !fs.existsSync(fromSkill)) {
       foundErrors = true
       result.errors.push(`${skillName}/SKILL.md:${line} — path not found: ${refPath}`)
     }

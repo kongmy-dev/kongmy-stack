@@ -6,8 +6,8 @@ dist/
 *.tsbuildinfo
 .DS_Store
 
-# agent worktrees + spike test residue
-.claude/
+# agent worktrees
+/.claude/
 
 # Playwright artifacts
 skeleton/playwright-report/
