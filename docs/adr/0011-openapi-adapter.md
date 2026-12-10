@@ -59,6 +59,4 @@ If `hono-openapi` spec generation becomes documented and stable (clearer API), r
 
 ---
 
-**Spike repo**: `spikes/b-zod-openapi/` (working implementations of both adapters, test suite)
-
 **Package selection**: `hono@^4.0.0 zod@^4.0.0 @hono/zod-openapi@^0.15.0`

@@ -6,8 +6,7 @@
 /**
  * Conformance Test Suite for Queue Module
  *
- * Lifted from spikes/a-pgboss-pglite/conformance/ and adapted to test through
- * the Queue interface (not raw pg-boss).
+ * Tests through the Queue interface, not raw pg-boss.
  *
  * Six assertions × three lanes (PGlite memory, PGlite file, PostgreSQL):
  * 1. Basic job: enqueue → work → complete

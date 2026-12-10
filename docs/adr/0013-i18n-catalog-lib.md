@@ -52,7 +52,7 @@ Revisit this if:
 
 ## Integration Evidence (Real App Validation, T1-C2 Spike)
 
-**Test:** Built a minimal Vite + React app exercising the full integration (see `spikes/c-i18n-catalog/app/`).
+**Test:** Built a minimal Vite + React app exercising the full integration; `skeleton/apps/web` now carries it.
 
 ### What Was Proven
 
@@ -101,4 +101,4 @@ Revisit this if:
 - `.describe()` strings on contracts stay English (agent-facing, per ADR-0007).
 - Translations are **content, not code** — projects diverge freely after cloning. The catalog is templated only; the catalog **plumbing** is the reusable part (ADR-0007).
 - Plural rules and date formatting depend on `Intl` (built into JS) + explicit locale context — not Paraglide's responsibility.
-- **Reference implementation:** `spikes/c-i18n-catalog/app/` — see `README.md` for exact setup and T6 checklist. Copy `LocaleProvider` pattern and message structure.
+- **Reference implementation:** `skeleton/apps/web` (locale provider and message catalog).

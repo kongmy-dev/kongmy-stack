@@ -4,7 +4,7 @@ This file is initialized from the kongmy-stack template. It combines **stack law
 
 ## Stack law (frozen ADRs, DO NOT CHANGE)
 
-These decisions are locked at the skeleton level and enforced by the type system, CI, and import rules. See the root `PLAN.md` and `docs/adr/` for rationale.
+These decisions are locked at the skeleton level and enforced by the type system, CI, and import rules. See `docs/adr/` for rationale.
 
 ### Architecture (ADR-0001, 0003, 0005)
 - **No base classes.** Constraints are enforced via types, generated code (from contracts), and dependency-cruiser CI rules — not inheritance.

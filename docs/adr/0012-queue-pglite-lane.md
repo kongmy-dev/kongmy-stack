@@ -19,7 +19,7 @@ Spike T1-A tested whether pg-boss can run against PGlite. If yes: kill the SQL f
 
 #### Spike T1-A: Initial Compatibility (in-memory)
 
-Spike testing (see `spikes/a-pgboss-pglite/index-final.ts`):
+Spike testing:
 
 - **Initialization:** pg-boss + PGlite with `fromPglite()` adapter ✓ (777ms)
 - **Schema creation:** pgboss schema and tables auto-created ✓
@@ -31,7 +31,7 @@ Spike testing (see `spikes/a-pgboss-pglite/index-final.ts`):
 
 #### Thread T1-A2: Conformance Suite (three-lane)
 
-Three-lane conformance suite (identical assertions on all altitudes, see `spikes/a-pgboss-pglite/conformance/`):
+Three-lane conformance suite (identical assertions on all altitudes, now `modules/queue/tests/conformance.test.ts`):
 
 **Lanes Tested:**
 1. PGlite in-memory (no persistence across restart)
@@ -83,9 +83,9 @@ await boss.start();
 ## Implementation Notes
 
 1. **Module location:** Queue interface + pg-boss impl live in `modules/queue/` (T2 phase). The `fromPglite()` bridge is zero lines of user code — pg-boss handles it.
-2. **Test coverage:** Conformance suite in `spikes/a-pgboss-pglite/conformance/` serves as contract-test baseline. Identical assertions verified on all three altitudes. Spike reference code at `index-final.ts`.
+2. **Test coverage:** `modules/queue/tests/conformance.test.ts` is the contract-test baseline. Identical assertions verified on all three altitudes.
 3. **Versions tested:** pg-boss v12.26.0, @electric-sql/pglite v0.5.4 (lock in `modules/queue/package.json`).
-4. **Restart durability:** File-backed PGlite and PostgreSQL lanes include hard-process-kill restart scripts (`restart/restart-pglite-file.ts`, `restart/restart-postgres.ts`). In-memory lane skipped (no persistence by design).
+4. **Restart durability:** File-backed PGlite and PostgreSQL lanes include a hard-process-kill restart check (`modules/queue/tests/restart/`, `bun run test:restart`). In-memory lane skipped (no persistence by design).
 
 ## Rejected Alternatives
 
