@@ -131,7 +131,7 @@ The smoke spec relies on **stable selectors**. Add `data-testid` to key UI eleme
 
 ## CI Integration
 
-`.github/workflows/ci.yml` includes an `acceptance` job (runs after `ci` succeeds):
+`.github/workflows/ci.yaml` includes an `acceptance` job (runs after `ci` succeeds):
 
 ```yaml
 acceptance:

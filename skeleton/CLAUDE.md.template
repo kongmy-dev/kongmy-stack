@@ -91,7 +91,7 @@ bun run type-check       # TypeScript only
 bun run lint             # Biome lint
 bun run format           # Biome format
 
-# CI (same as .github/workflows/ci.yml)
+# CI (same as .github/workflows/ci.yaml)
 bun run ci               # type-check + boundary-check + tests
 
 # Database

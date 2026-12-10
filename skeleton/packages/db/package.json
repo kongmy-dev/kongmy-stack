@@ -5,21 +5,25 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "files": ["dist", "src", "migrations"],
+  "files": [
+    "dist",
+    "src",
+    "migrations"
+  ],
   "scripts": {
     "typecheck": "tsc --noEmit",
     "migrate": "drizzle-kit migrate",
     "generate": "drizzle-kit generate"
   },
   "dependencies": {
-    "drizzle-orm": "^0.30.10",
-    "@electric-sql/pglite": "^0.2.15",
-    "postgres": "^3.4.4",
-    "ulid": "^2.3.0"
+    "drizzle-orm": "0.30.10",
+    "@electric-sql/pglite": "0.2.17",
+    "postgres": "3.4.9",
+    "ulid": "2.4.0"
   },
   "devDependencies": {
-    "typescript": "^5.3.3",
-    "drizzle-kit": "^0.20.14"
+    "typescript": "6.0.3",
+    "drizzle-kit": "0.20.18"
   },
   "main": "./src/index.ts"
 }

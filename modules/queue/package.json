@@ -19,12 +19,12 @@
     "test:restart": "bun tests/restart/run.ts"
   },
   "dependencies": {
-    "pg-boss": "^12.26.0",
-    "@electric-sql/pglite": "^0.5.4"
+    "pg-boss": "12.26.0",
+    "@electric-sql/pglite": "0.5.4"
   },
   "devDependencies": {
-    "@types/bun": "latest",
-    "@types/node": "^20.10.0",
-    "typescript": "^5.3.3"
+    "@types/bun": "1.4.5",
+    "@types/node": "20.19.43",
+    "typescript": "6.0.3"
   }
 }

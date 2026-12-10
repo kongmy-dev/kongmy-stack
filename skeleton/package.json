@@ -4,7 +4,11 @@
   "private": true,
   "description": "Template system clone-point: apps, packages, scripts, and deployment recipes.",
   "type": "module",
-  "workspaces": ["packages/*", "apps/*"],
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "typecheck": "tsc --noEmit -p packages/contract && tsc --noEmit -p packages/core && tsc --noEmit -p packages/db && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web",
     "lint": "biome lint .",
@@ -19,14 +23,14 @@
     "acceptance": "rm -rf node_modules/.vite apps/web/node_modules/.vite && bun acceptance/fresh-scaffold.ts && bunx playwright test -c acceptance && cd .. && bun scripts/fresh-clone-check.ts && bun scripts/verify-all.ts"
   },
   "devDependencies": {
-    "@hono/zod-openapi": "^0.15.0",
-    "openapi-typescript": "^6.7.0",
-    "@playwright/test": "^1.48.0",
-    "@types/bun": "latest",
-    "@types/node": "^20.0.0",
-    "@biomejs/biome": "^1.8.0",
-    "dependency-cruiser": "^16.3.0",
-    "typescript": "^5.3.0",
-    "zod": "^4.0.0"
+    "@hono/zod-openapi": "0.15.3",
+    "openapi-typescript": "6.7.6",
+    "@playwright/test": "1.61.1",
+    "@types/bun": "1.4.5",
+    "@types/node": "20.19.43",
+    "@biomejs/biome": "2.5.14",
+    "dependency-cruiser": "16.10.4",
+    "typescript": "6.0.3",
+    "zod": "4.4.3"
   }
 }
