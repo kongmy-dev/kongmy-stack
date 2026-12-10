@@ -18,13 +18,15 @@ const DECIMAL_ROUNDING: Record<RoundingMode, Decimal.Rounding> = {
 };
 
 export class Money {
-  private constructor(
-    readonly minor: number,
-    readonly currency: string
-  ) {
+  readonly minor: number;
+  readonly currency: string;
+
+  private constructor(minor: number, currency: string) {
     if (!Number.isInteger(minor)) {
       throw new Error(`minor units must be an integer, got ${minor}`);
     }
+    this.minor = minor;
+    this.currency = currency;
   }
 
   /**

@@ -40,12 +40,15 @@ function carry(ts: HlcTimestamp): HlcTimestamp {
  */
 export class Hlc {
   private last: HlcTimestamp = { wallMs: 0, counter: 0 };
+  private readonly now: () => number;
 
   /**
    * Create an HLC instance.
    * @param now - Clock function (defaults to Date.now). Inject for testing.
    */
-  constructor(private readonly now: () => number = Date.now) {}
+  constructor(now: () => number = Date.now) {
+    this.now = now;
+  }
 
   /**
    * Stamp a locally-produced event.

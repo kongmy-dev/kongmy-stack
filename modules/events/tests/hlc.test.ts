@@ -87,7 +87,9 @@ test('HLC.send multiple times with stalled clock maintains strict ordering', () 
 
   const encoded = [ts1, ts2, ts3, ts4].map(encodeHlc);
   for (let i = 0; i < encoded.length - 1; i++) {
-    expect(encoded[i] < encoded[i + 1]).toBe(true);
+    const current = encoded[i];
+    const next = encoded[i + 1];
+    expect(current !== undefined && next !== undefined && current < next).toBe(true);
   }
 });
 

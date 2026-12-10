@@ -13,10 +13,13 @@ import { PGlite } from '@electric-sql/pglite';
 import { drainOutbox, type RawExecutor } from '../../src/outbox.ts';
 import { pgOutboxStore } from '../../src/stores.ts';
 
-const dbPath = process.argv[2];
-const deliveryLogFile = process.argv[3];
-const maxEventCount = Number.parseInt(process.argv[4], 10);
-const leaseMs = process.argv[5] ? Number.parseInt(process.argv[5], 10) : undefined;
+const [dbPath, deliveryLogFile, maxEventArg, leaseArg] = process.argv.slice(2);
+if (dbPath === undefined || deliveryLogFile === undefined || maxEventArg === undefined) {
+  process.stderr.write('usage: drain-worker.ts <db-path> <delivery-log> <max-events> [lease-ms]\n');
+  process.exit(2);
+}
+const maxEventCount = Number.parseInt(maxEventArg, 10);
+const leaseMs = leaseArg ? Number.parseInt(leaseArg, 10) : undefined;
 
 function createExecutor(db: PGlite): RawExecutor {
   return {

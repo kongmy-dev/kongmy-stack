@@ -97,7 +97,7 @@ test('crash recovery: real SIGKILL proves durability + per-event mark isolation'
 
     // Force SIGKILL
     worker1.kill(9);
-    const _exit1 = await worker1.exited;
+    await worker1.exited;
 
     // Give file I/O time to flush
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -154,7 +154,7 @@ test('crash recovery: real SIGKILL proves durability + per-event mark isolation'
     const remainingUnpublished = await db3.query<{ cnt: number }>(
       'select count(*) as cnt from event_outbox where published = false'
     );
-    expect(remainingUnpublished.rows[0].cnt).toBe(0);
+    expect(remainingUnpublished.rows[0]?.cnt).toBe(0);
     await db3.close();
   } finally {
     if (fs.existsSync(dbDir)) {
@@ -209,9 +209,9 @@ test('crash recovery: throw-based crash simulates poison event halt', async () =
     const stateBefore = await db3.query<{ id: string; published: boolean }>(
       'select id, published from event_outbox order by seq'
     );
-    expect(stateBefore.rows[0].published).toBe(true); // e1 marked
-    expect(stateBefore.rows[1].published).toBe(false); // e2 not marked
-    expect(stateBefore.rows[2].published).toBe(false); // e3 not marked
+    expect(stateBefore.rows[0]?.published).toBe(true); // e1 marked
+    expect(stateBefore.rows[1]?.published).toBe(false); // e2 not marked
+    expect(stateBefore.rows[2]?.published).toBe(false); // e3 not marked
     await db3.close();
 
     // Second drain: e1 skipped (already marked), e2 throws again

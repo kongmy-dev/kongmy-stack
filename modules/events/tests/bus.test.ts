@@ -31,7 +31,7 @@ test('EventBus.on subscribes to a specific event type', async () => {
   await bus.publish(inv);
 
   expect(events).toHaveLength(1);
-  expect(events[0].type).toBe('invoice.posted');
+  expect(events[0]?.type).toBe('invoice.posted');
 
   unsub();
   await bus.publish(inv);
@@ -68,8 +68,8 @@ test('EventBus wildcard subscription receives all events', async () => {
   await bus.publish(order);
 
   expect(allEvents).toHaveLength(2);
-  expect(allEvents[0].type).toBe('invoice.posted');
-  expect(allEvents[1].type).toBe('order.created');
+  expect(allEvents[0]?.type).toBe('invoice.posted');
+  expect(allEvents[1]?.type).toBe('order.created');
 });
 
 test('EventBus type-specific and wildcard subscribers both fire', async () => {
