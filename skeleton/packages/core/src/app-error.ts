@@ -27,7 +27,7 @@ export interface ErrorDetails {
  */
 export class AppError extends Error {
   readonly code: string;
-  readonly message: string;
+  override readonly message: string;
   readonly details: ValidationDetails | ErrorDetails | undefined;
   readonly httpStatus: number;
 
@@ -54,7 +54,7 @@ export class AppError extends Error {
  * details = { [fieldName]: [errors...] } per ADR-0004.
  */
 export class ValidationError extends AppError {
-  readonly details: ValidationDetails;
+  override readonly details: ValidationDetails;
 
   constructor(message: string, details: ValidationDetails) {
     super('VALIDATION_ERROR', message, 422, details);

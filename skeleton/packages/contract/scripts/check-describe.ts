@@ -42,6 +42,7 @@ function checkFile(filePath: string): {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    if (line === undefined) continue;
     const lineNum = i + 1;
 
     // Skip comments and documentation
@@ -57,12 +58,14 @@ function checkFile(filePath: string): {
     // Skip if next line(s) start with .describe()
     let foundDescribe = false;
     for (let j = i + 1; j < Math.min(i + 3, lines.length); j++) {
-      if (/^\s*\.describe\(/.test(lines[j])) {
+      const next = lines[j];
+      if (next === undefined) break;
+      if (/^\s*\.describe\(/.test(next)) {
         foundDescribe = true;
         break;
       }
       // Stop looking if we hit a new statement or closing bracket
-      if (/^[};)]/.test(lines[j].trim())) break;
+      if (/^[};)]/.test(next.trim())) break;
     }
 
     if (!foundDescribe) {

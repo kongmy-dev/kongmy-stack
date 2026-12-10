@@ -148,8 +148,7 @@ export const invoiceRepo = {
       [scope.org, scope.branch]
     );
 
-    const total =
-      countResult.rows && countResult.rows.length > 0 ? (countResult.rows[0].count as number) : 0;
+    const total = (countResult.rows?.[0]?.count as number | undefined) ?? 0;
 
     const itemsResult = await executor.query(
       `

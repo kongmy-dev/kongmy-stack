@@ -117,11 +117,11 @@ export async function allocateSequenceNumber(
   );
 
   // Extract the returned value
-  if (!result.rows || result.rows.length === 0) {
+  const row = result.rows?.[0];
+  if (!row) {
     throw new Error(`Failed to allocate sequence for ${series}/${fiscalYear}`);
   }
 
-  const row = result.rows[0];
   const value = row.value as unknown;
 
   if (typeof value !== 'number') {
@@ -158,11 +158,11 @@ export async function getCurrentSequenceValue(
     [orgId, series, fiscalYear]
   );
 
-  if (!result.rows || result.rows.length === 0) {
+  const row = result.rows?.[0];
+  if (!row) {
     return 0;
   }
 
-  const row = result.rows[0];
   const value = row.value as unknown;
 
   return typeof value === 'number' ? value : 0;

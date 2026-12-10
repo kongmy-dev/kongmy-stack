@@ -27,6 +27,7 @@ function checkFile(filePath: string): {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    if (line === undefined) continue;
     const lineNum = i + 1;
 
     // Look for z.any() or z.unknown()
