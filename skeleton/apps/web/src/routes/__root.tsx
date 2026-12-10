@@ -3,41 +3,41 @@
  * Sets up the main app shell with navigation, locale switcher, logout button, etc.
  */
 
-import { useState } from 'react'
-import { Outlet, useRouter } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
-import { useLocale } from '../contexts/localeContext'
-import { useRealtime } from '../lib/useRealtime'
-import { sessionQueries } from '../lib/queryOptions'
-import { apiClient } from '../lib/api'
-import { Button } from '../components/ui/button'
+import { useQuery } from '@tanstack/react-query';
+import { Outlet, useRouter } from '@tanstack/react-router';
+import { useState } from 'react';
+import { Button } from '../components/ui/button.tsx';
+import { useLocale } from '../contexts/localeContext.tsx';
+import { apiClient } from '../lib/api.ts';
+import { sessionQueries } from '../lib/queryOptions.ts';
+import { useRealtime } from '../lib/useRealtime.ts';
 
 // Placeholder for Paraglide messages - will be generated at build time
-import * as m from '../paraglide/messages.js'
+import * as m from '../paraglide/messages.js';
 
 export default function RootLayout() {
-  const { locale, setCurrentLocale, availableLocales } = useLocale()
-  const router = useRouter()
-  const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const { locale, setCurrentLocale, availableLocales } = useLocale();
+  const router = useRouter();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Fetch current session
-  const { data: session } = useQuery(sessionQueries.current())
+  const { data: session } = useQuery(sessionQueries.current());
 
   // Subscribe to realtime events (SSE) only when authenticated
-  useRealtime(!!session)
+  useRealtime(!!session);
 
   const handleLogout = async () => {
-    setIsLoggingOut(true)
+    setIsLoggingOut(true);
     try {
-      await apiClient.auth.signOut()
+      await apiClient.auth.signOut();
       // Redirect to login
-      await router.navigate({ to: '/login' })
+      await router.navigate({ to: '/login' });
     } catch (err) {
-      console.error('Logout failed:', err)
+      reportError(err);
     } finally {
-      setIsLoggingOut(false)
+      setIsLoggingOut(false);
     }
-  }
+  };
 
   return (
     <div className="min-h-screen bg-white">
@@ -59,12 +59,12 @@ export default function RootLayout() {
             {session && <div className="text-sm text-gray-700">{session.userId}</div>}
             <select
               value={locale}
-              onChange={e => setCurrentLocale(e.target.value)}
+              onChange={(e) => setCurrentLocale(e.target.value)}
               className="rounded border border-gray-300 px-2 py-1 text-sm"
               aria-label={m.common_select_language()}
               data-testid="locale-toggle"
             >
-              {availableLocales.map(loc => (
+              {availableLocales.map((loc) => (
                 <option key={loc} value={loc}>
                   {loc.toUpperCase()}
                 </option>
@@ -87,5 +87,5 @@ export default function RootLayout() {
         <p>{m.app_footer()}</p>
       </footer>
     </div>
-  )
+  );
 }

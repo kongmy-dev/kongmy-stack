@@ -5,7 +5,16 @@
  * This module handles the lookup and rendering of localized error messages.
  */
 
-import * as m from '../paraglide/messages'
+import * as m from '../paraglide/messages.js';
+
+type MessageFn = (args?: Record<string, unknown>) => string;
+
+const catalog: Readonly<Record<string, unknown>> = { ...m };
+
+function lookup(key: string): MessageFn | undefined {
+  const fn = catalog[key];
+  return typeof fn === 'function' ? (fn as MessageFn) : undefined;
+}
 
 /**
  * Render an error code using the message catalog.
@@ -18,20 +27,19 @@ import * as m from '../paraglide/messages'
  *   → looks for m.error_validation_error(details)
  */
 export function renderErrorMessage(code: string, details?: Record<string, unknown>): string {
-  const messageKey = `error_${code.toLowerCase()}` as keyof typeof m
-  const messageFn = m[messageKey] as ((args?: Record<string, unknown>) => string) | undefined
+  const messageFn = lookup(`error_${code.toLowerCase()}`);
 
   if (messageFn && typeof messageFn === 'function') {
     try {
-      return messageFn(details)
+      return messageFn(details);
     } catch {
       // If message function throws (e.g., invalid args), fall back to code
-      return code
+      return code;
     }
   }
 
   // Message not found in catalog, return the code as fallback
-  return code
+  return code;
 }
 
 /**
@@ -41,17 +49,15 @@ export function renderErrorMessage(code: string, details?: Record<string, unknow
  * Direct access: m.common_loading(), m.invoices_title(), etc.
  */
 export function renderMessage(messageKey: string, args?: Record<string, unknown>): string {
-  const fn = m[messageKey as keyof typeof m] as
-    | ((args?: Record<string, unknown>) => string)
-    | undefined
+  const fn = lookup(messageKey);
 
   if (fn && typeof fn === 'function') {
     try {
-      return fn(args)
+      return fn(args);
     } catch {
-      return messageKey
+      return messageKey;
     }
   }
 
-  return messageKey
+  return messageKey;
 }

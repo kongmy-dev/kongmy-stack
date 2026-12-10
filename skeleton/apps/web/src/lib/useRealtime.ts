@@ -21,14 +21,14 @@
  * - When enabled=false, no connection is attempted
  */
 
-import { useEffect, useRef } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import type { RealtimeEvent } from '@kongmy-stack/contract'
+import type { RealtimeEvent } from '@kongmy-stack/contract';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
 export function useRealtime(enabled = true) {
-  const queryClient = useQueryClient()
-  const eventSourceRef = useRef<EventSource | null>(null)
-  const reconnectAttemptRef = useRef(0)
+  const queryClient = useQueryClient();
+  const eventSourceRef = useRef<EventSource | null>(null);
+  const reconnectAttemptRef = useRef(0);
 
   useEffect(() => {
     // If realtime is disabled, don't connect
@@ -36,62 +36,60 @@ export function useRealtime(enabled = true) {
       return () => {
         // Cleanup: close any open connection (shouldn't happen, but be safe)
         if (eventSourceRef.current) {
-          eventSourceRef.current.close()
-          eventSourceRef.current = null
+          eventSourceRef.current.close();
+          eventSourceRef.current = null;
         }
-      }
+      };
     }
 
     const connect = () => {
       try {
         // Open SSE connection to /api/realtime
         // EventSource uses same-origin cookies automatically
-        const eventSource = new EventSource('/api/realtime')
-        eventSourceRef.current = eventSource
+        const eventSource = new EventSource('/api/realtime');
+        eventSourceRef.current = eventSource;
 
         // Handle incoming events (unnamed events only per SSE spec)
-        eventSource.onmessage = event => {
+        eventSource.onmessage = (event) => {
           try {
-            const data = JSON.parse(event.data) as RealtimeEvent
-            handleRealtimeEvent(data, queryClient)
-            reconnectAttemptRef.current = 0 // Reset backoff on successful message
+            const data = JSON.parse(event.data) as RealtimeEvent;
+            handleRealtimeEvent(data, queryClient);
+            reconnectAttemptRef.current = 0; // Reset backoff on successful message
           } catch (err) {
-            console.error('Failed to parse realtime event:', err)
+            reportError(err);
           }
-        }
+        };
 
         // Handle connection errors
-        eventSource.onerror = err => {
-          console.error('EventSource error:', err)
-          eventSource.close()
-          eventSourceRef.current = null
+        eventSource.onerror = () => {
+          eventSource.close();
+          eventSourceRef.current = null;
 
           // Exponential backoff reconnect (max 30s)
-          const delayMs = Math.min(1000 * 2 ** reconnectAttemptRef.current, 30000)
-          reconnectAttemptRef.current++
-          console.log(`Reconnecting realtime in ${delayMs}ms...`)
-          setTimeout(connect, delayMs)
-        }
+          const delayMs = Math.min(1000 * 2 ** reconnectAttemptRef.current, 30000);
+          reconnectAttemptRef.current++;
+          setTimeout(connect, delayMs);
+        };
       } catch (err) {
-        console.error('Failed to connect EventSource:', err)
+        reportError(err);
         // Retry with backoff
-        const delayMs = Math.min(1000 * 2 ** reconnectAttemptRef.current, 30000)
-        reconnectAttemptRef.current++
-        setTimeout(connect, delayMs)
+        const delayMs = Math.min(1000 * 2 ** reconnectAttemptRef.current, 30000);
+        reconnectAttemptRef.current++;
+        setTimeout(connect, delayMs);
       }
-    }
+    };
 
     // Connect on mount (only if enabled)
-    connect()
+    connect();
 
     // Cleanup on unmount
     return () => {
       if (eventSourceRef.current) {
-        eventSourceRef.current.close()
-        eventSourceRef.current = null
+        eventSourceRef.current.close();
+        eventSourceRef.current = null;
       }
-    }
-  }, [queryClient, enabled])
+    };
+  }, [queryClient, enabled]);
 }
 
 /**
@@ -99,10 +97,8 @@ export function useRealtime(enabled = true) {
  * Event type → Query key mapping (per ADR-0006 pattern).
  */
 function handleRealtimeEvent(event: RealtimeEvent, queryClient: ReturnType<typeof useQueryClient>) {
-  console.log('Realtime event received:', event.type, event.resourceId)
-
   // Map event types to query keys to invalidate
-  const queryKeysToInvalidate: string[][] = []
+  const queryKeysToInvalidate: string[][] = [];
 
   switch (event.type) {
     case 'invoice_created':
@@ -114,10 +110,10 @@ function handleRealtimeEvent(event: RealtimeEvent, queryClient: ReturnType<typeo
       // Prefix-match ALL invoice queries: list keys are ["invoices", limit, offset]
       // and detail keys are ["invoices", id] (see queryOptions.ts) — a bare
       // ["invoices"] prefix covers both; ["invoices", "list"] matches neither.
-      queryKeysToInvalidate.push(['invoices'])
-      break
+      queryKeysToInvalidate.push(['invoices']);
+      break;
     default:
-      console.warn('Unknown event type:', event.type)
+      reportError(new Error(`Unknown realtime event type: ${event.type}`));
   }
 
   // Invalidate all affected queries
@@ -125,7 +121,7 @@ function handleRealtimeEvent(event: RealtimeEvent, queryClient: ReturnType<typeo
     queryClient.invalidateQueries({
       queryKey,
       // Refetch immediately to reflect changes
-      refetchType: 'active',
-    })
+      refetchType: 'active'
+    });
   }
 }

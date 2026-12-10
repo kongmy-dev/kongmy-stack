@@ -11,12 +11,13 @@
  * Query-invalidation-over-payload pattern: event type drives cache invalidation.
  */
 
-import { createRoute, type OpenAPIHono } from '@hono/zod-openapi'
-import { z } from 'zod'
-import { streamSSE } from 'hono/streaming'
-import { UnauthorizedError } from '@kongmy-stack/core'
-import type { AppBindings } from '../main.js'
-import type { RealtimePublisher } from '../lib/realtime.js'
+import { createRoute, type OpenAPIHono } from '@hono/zod-openapi';
+import { UnauthorizedError } from '@kongmy-stack/core';
+import { streamSSE } from 'hono/streaming';
+import { z } from 'zod';
+import { logError } from '../lib/log.ts';
+import type { RealtimePublisher } from '../lib/realtime.ts';
+import type { AppBindings } from '../main.ts';
 
 export function registerRealtime(app: OpenAPIHono<AppBindings>, publisher: RealtimePublisher) {
   const route = createRoute({
@@ -32,29 +33,29 @@ export function registerRealtime(app: OpenAPIHono<AppBindings>, publisher: Realt
           'text/event-stream': {
             schema: z.object({
               type: z.string().describe('Event type (e.g., invoice_created)'),
-              resourceId: z.string().describe('Affected resource ID'),
-            }),
-          },
-        },
+              resourceId: z.string().describe('Affected resource ID')
+            })
+          }
+        }
       },
       401: {
-        description: 'Unauthorized: no active session',
-      },
-    },
-  })
+        description: 'Unauthorized: no active session'
+      }
+    }
+  });
 
-  app.openapi(route, async c => {
-    const ctx = c.var
+  app.openapi(route, async (c) => {
+    const ctx = c.var;
 
     // Require authentication
     if (!ctx.session) {
-      throw new UnauthorizedError('Authentication required for realtime events')
+      throw new UnauthorizedError('Authentication required for realtime events');
     }
 
     // SSE stream: subscribe and deliver events for this org
-    return streamSSE(c, async stream => {
+    return streamSSE(c, async (stream) => {
       // Unsubscribe function (called when client closes connection)
-      const unsubscribe = publisher.subscribe(ctx.tenant.orgId, async event => {
+      const unsubscribe = publisher.subscribe(ctx.tenant.orgId, async (event) => {
         try {
           // Send event to client as SSE
           // Unnamed SSE events only: EventSource.onmessage never fires for
@@ -62,13 +63,13 @@ export function registerRealtime(app: OpenAPIHono<AppBindings>, publisher: Realt
           // the type in the payload — clients switch on data.type.
           await stream.writeSSE({
             data: JSON.stringify(event),
-            id: event.eventId,
-          })
+            id: event.eventId
+          });
         } catch (err) {
           // Stream closed; subscriber will be unsubscribed on next cleanup
-          console.error('Failed to write SSE event:', err)
+          logError('realtime_sse_write_failed', err);
         }
-      })
+      });
 
       // Keep stream open until client disconnects
       // Send periodic keep-alive messages to prevent idle timeout
@@ -76,29 +77,29 @@ export function registerRealtime(app: OpenAPIHono<AppBindings>, publisher: Realt
         try {
           // Send a dummy event with a comment-like message
           // SSE comments start with ':' and are ignored by clients
-          await stream.write(`:keep-alive ${Date.now()}\n\n`)
+          await stream.write(`:keep-alive ${Date.now()}\n\n`);
         } catch {
           // Stream closed
-          clearInterval(keepAliveInterval)
-          unsubscribe()
+          clearInterval(keepAliveInterval);
+          unsubscribe();
         }
-      }, 30000) // Every 30 seconds
+      }, 30000); // Every 30 seconds
 
       // When client closes, unsubscribe
       try {
-        await new Promise<void>(resolve => {
+        await new Promise<void>((resolve) => {
           // This promise never resolves; stream stays open until client closes
           c.req.raw.signal?.addEventListener('abort', () => {
-            clearInterval(keepAliveInterval)
-            unsubscribe()
-            resolve()
-          })
-        })
+            clearInterval(keepAliveInterval);
+            unsubscribe();
+            resolve();
+          });
+        });
       } catch (err) {
-        clearInterval(keepAliveInterval)
-        unsubscribe()
-        throw err
+        clearInterval(keepAliveInterval);
+        unsubscribe();
+        throw err;
       }
-    })
-  })
+    });
+  });
 }
