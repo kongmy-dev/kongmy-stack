@@ -110,18 +110,15 @@ export async function pgbossQueue(
       // Retry policy rides the send, per job. createQueue is ON CONFLICT DO NOTHING, so a queue
       // policy set there is ignored whenever work() or an earlier send created the queue first,
       // and every job silently gets pg-boss's default of 2 retries.
-      // Units: pg-boss retryDelay and numeric startAfter are SECONDS.
-      const sendOptions: Partial<SendOptions> = {}
-      if (options?.retryLimit !== undefined) {
-        sendOptions.retryLimit = options.retryLimit
+      // pg-boss defaults to 2 retries; the interface promises none unless asked.
+      const sendOptions: Partial<SendOptions> = { retryLimit: options?.retryLimit ?? 0 }
+      if (options?.retryDelaySeconds !== undefined) {
+        sendOptions.retryDelay = options.retryDelaySeconds
       }
-      if (options?.retryDelay !== undefined) {
-        sendOptions.retryDelay = options.retryDelay
-      }
-      if (options?.startAfter !== undefined) {
-        // number = delay in seconds; ISO string = absolute time (pass as Date)
-        sendOptions.startAfter =
-          typeof options.startAfter === 'number' ? options.startAfter : new Date(options.startAfter)
+      if (options?.startAt !== undefined) {
+        sendOptions.startAfter = new Date(options.startAt)
+      } else if (options?.startAfterSeconds !== undefined) {
+        sendOptions.startAfter = options.startAfterSeconds
       }
       if (options?.priority !== undefined) {
         sendOptions.priority = options.priority
@@ -130,7 +127,6 @@ export async function pgbossQueue(
       // Idempotent; an error here is real (pg-boss rejects a name with a colon, for one).
       await boss.createQueue(name)
 
-      // Enqueue and return job ID (per spike: boss.send signature)
       const jobId = await boss.send(name, payload, sendOptions)
       if (!jobId) {
         throw new Error(`Failed to enqueue job on queue ${name}`)

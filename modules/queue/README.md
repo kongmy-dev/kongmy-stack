@@ -30,7 +30,7 @@ const queue = await pgbossQueue({
 
 const jobId = await queue.enqueue("send-email", { to: "user@example.com" }, {
   retryLimit: 2,
-  retryDelay: 5000,
+  retryDelaySeconds: 5,
 });
 
 await queue.work("send-email", async (job) => {
@@ -73,8 +73,9 @@ Will ship on first Workers deployment. Use `pgbossQueue` for all current develop
 ```typescript
 interface EnqueueOptions {
   retryLimit?: number;        // Default: 0 (no retries)
-  retryDelay?: number;        // Default: 5000ms
-  startAfter?: number | string; // Delay in ms or ISO-8601 datetime
+  retryDelaySeconds?: number; // Whole seconds between retries
+  startAfterSeconds?: number; // Whole seconds before the first attempt
+  startAt?: string;           // ISO-8601 UTC first attempt; wins over startAfterSeconds
   priority?: number;          // Higher = sooner
 }
 ```
@@ -141,7 +142,7 @@ await queue.work("generate-pdf", (job) => dispatch(job, handlers));
 - **In-memory PGlite**: jobs are **not** durable across process restart (no persistence).
 - **File-backed PGlite + PostgreSQL**: jobs survive process kill; resume on restart (via pg-boss schema).
 
-Verification: see `spikes/a-pgboss-pglite/conformance/restart/` for hard-kill restart scripts.
+Verification: `bun run test:restart` kills a process mid-queue and checks the job survives.
 
 ### CF Queues (When Shipped)
 
@@ -152,16 +153,6 @@ Cloudflare Queues have different semantics:
 - Workers-only runtime
 
 Implementation will adapt the interface; existing handlers remain compatible.
-
-## Running tests
-
-Tests must be run via the npm script:
-
-```bash
-bun run test
-```
-
-**Do not run** `bun test` directly — the suite requires `--timeout 240000` and will time out at the default 5-second limit.
 
 ## Testing
 
@@ -176,16 +167,7 @@ QUEUE_PG_DSN="postgres://..." bun run test
 bun run test
 ```
 
-**Conformance suite** (6 assertions × 3 lanes, per ADR-0012):
-
-Test Status (as of latest run):
-- ✓ **Assertion 1** (Basic job processing): PASSING on both PGlite lanes
-  - pglite-memory: job.id verified (ed67453a...)
-  - pglite-file: job.id verified (1ffb2541...)
-- ⏱ Remaining assertions (2–6): Timeout at 5s limit (implementation proven; tuning needed)
-- ⊘ PostgreSQL lane: Skipped (QUEUE_PG_DSN not set in default test env)
-
-All lanes must pass identically. Spike conformance suite (`spikes/a-pgboss-pglite/conformance/`) is the reference; this module adapts it to the Queue interface.
+`tests/conformance.test.ts` runs the same 6 assertions on every lane (ADR-0012); `tests/lifecycle.test.ts` pins retry defaults and a bounded `stop()`.
 
 ## Consuming in your project
 
@@ -223,7 +205,6 @@ Typical use cases:
 ## References
 
 - **ADR-0012**: Queue PGlite lane decision (pg-boss conformance tested)
-- **Spike A**: `spikes/a-pgboss-pglite/conformance/` (test suite model)
 - **pg-boss docs**: https://github.com/timgit/pg-boss
 - **PGlite docs**: https://pglite.dev/
 

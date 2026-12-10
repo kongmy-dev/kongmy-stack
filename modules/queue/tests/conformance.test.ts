@@ -1,4 +1,4 @@
-// Each lane drives real jobs through real delays (retryDelay, startAfter) and pg-boss poll
+// Each lane drives real jobs through real delays (retryDelaySeconds, startAfterSeconds) and pg-boss poll
 // cycles — ~12s per lane — so the timing-sensitive tests below carry their own timeout
 // (INTEGRATION_TIMEOUT_MS). That makes every invocation pass equally: raw `bun test`, an IDE
 // runner, or `bun run test` — none depend on a `--timeout` CLI flag being remembered.
@@ -22,11 +22,11 @@
  * @see docs/adr/0012-queue-pglite-lane.md
  */
 
-import { describe, it, expect } from 'bun:test'
-import type { Queue, JobPayload } from '../src/queue.js'
-import { pgbossQueueMemory, pgbossQueueFile } from '../src/pgboss.js'
+import { describe, expect, it } from 'bun:test'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+import { pgbossQueueFile, pgbossQueueMemory } from '../src/pgboss.js'
+import type { JobPayload, Queue } from '../src/queue.js'
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -140,7 +140,7 @@ async function test2RetryWithBackoff(lane: TestLane): Promise<void> {
   const jobId = await lane.queue.enqueue(
     queueName,
     { data: 'will fail twice' },
-    { retryLimit: 2, retryDelay: 1 }
+    { retryLimit: 2, retryDelaySeconds: 1 }
   )
   expect(jobId).toBeTruthy()
 
@@ -177,7 +177,7 @@ async function test3RetryExhaustion(lane: TestLane): Promise<void> {
   const jobId = await lane.queue.enqueue(
     queueName,
     { data: 'always fails' },
-    { retryLimit: 1, retryDelay: 1 }
+    { retryLimit: 1, retryDelaySeconds: 1 }
   )
   expect(jobId).toBeTruthy()
 
@@ -187,7 +187,7 @@ async function test3RetryExhaustion(lane: TestLane): Promise<void> {
     throw new Error('Permanent failure')
   })
 
-  // Wait for retries to exhaust (poll; retryDelay is 1s + polling cycles)
+  // Wait for retries to exhaust (poll; retryDelaySeconds is 1 + polling cycles)
   for (let i = 0; i < 60 && attemptCount < 2; i++) {
     await sleep(250)
   }
@@ -208,7 +208,7 @@ async function test4ScheduledJobFires(lane: TestLane): Promise<void> {
   const start = Date.now()
 
   // Schedule job to run after 1 second
-  const jobId = await lane.queue.enqueue(queueName, { data: 'delayed' }, { startAfter: 1 })
+  const jobId = await lane.queue.enqueue(queueName, { data: 'delayed' }, { startAfterSeconds: 1 })
   expect(jobId).toBeTruthy()
 
   // NOTE: work() is NOT awaited

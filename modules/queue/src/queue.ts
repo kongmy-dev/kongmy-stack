@@ -9,7 +9,7 @@
  * Key properties (enforced across all lanes):
  * - Enqueue returns job ID (ULID)
  * - Retry semantics: initial + retryLimit attempts (e.g., retryLimit=2 → 3 total attempts)
- * - Scheduled jobs fire at startAfter time
+ * - Scheduled jobs fire at startAt / after startAfterSeconds
  * - Dead-letter: exhausted retries → failed state
  * - Graceful shutdown: stop() waits for in-flight jobs
  *
@@ -57,10 +57,12 @@ export type JobHandler<T extends JobPayload = JobPayload> = (job: Job<T>) => Pro
 export interface EnqueueOptions {
   /** Max retry count (default: 0 = no retries, only one attempt) */
   retryLimit?: number
-  /** Delay between retries in ms (default: 5000) */
-  retryDelay?: number
-  /** Time to wait before starting job (ms) or ISO-8601 UTC datetime string (default: immediate) */
-  startAfter?: number | string
+  /** Whole seconds between retries */
+  retryDelaySeconds?: number
+  /** Whole seconds to wait before the first attempt (default: immediate) */
+  startAfterSeconds?: number
+  /** ISO-8601 UTC time of the first attempt; wins over startAfterSeconds */
+  startAt?: string
   /** Priority level (higher = sooner; default: 0; range varies by impl) */
   priority?: number
 }
