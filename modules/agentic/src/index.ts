@@ -1,7 +1,6 @@
-export { defineTool } from './tool.js'
-export type { ToolDefinition, ToolExecutionContext, ToolResult, AuditEntry } from './tool.js'
+export { createMcpHandler } from './mcp.ts';
+export type { ExecuteRequest, RegistryConfig } from './registry.ts';
 
-export { createRegistry } from './registry.js'
-export type { RegistryConfig, ExecuteRequest } from './registry.js'
-
-export { createMcpHandler } from './mcp.js'
+export { createRegistry } from './registry.ts';
+export type { AuditEntry, ToolDefinition, ToolExecutionContext, ToolResult } from './tool.ts';
+export { defineTool } from './tool.ts';

@@ -13,8 +13,8 @@
  * All tables use these column helpers to maintain consistency.
  */
 
-import { pgTable, text, timestamp, integer, jsonb, boolean } from 'drizzle-orm/pg-core'
-import { sql } from 'drizzle-orm'
+import { sql } from 'drizzle-orm';
+import { boolean, integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
 /**
  * Utility: create a prefixed ULID primary key column.
@@ -26,22 +26,22 @@ import { sql } from 'drizzle-orm'
  * NOTE: Using random UUID default here for simplicity; real code would use
  * ulid() package to generate proper ULIDs with prefixes. See helpers.ts.
  */
-export const prefixedId = (prefix: string) => text(`${prefix}_id`).primaryKey()
+export const prefixedId = (prefix: string) => text(`${prefix}_id`).primaryKey();
 
 /**
  * Utility: timestamp columns for audit trail.
  * Set by the repo layer on INSERT/UPDATE, never by the database.
  */
 export const createdAt = () =>
-  timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull()
+  timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull();
 export const updatedAt = () =>
-  timestamp('updated_at', { withTimezone: true, mode: 'string' }).notNull()
+  timestamp('updated_at', { withTimezone: true, mode: 'string' }).notNull();
 
 /**
  * Utility: tenant foreign key.
  * All tables (except organizations) reference an organization_id.
  */
-export const organizationIdFk = () => text('organization_id').notNull()
+export const organizationIdFk = () => text('organization_id').notNull();
 
 /**
  * Organizations — the top-level tenant boundary.
@@ -51,8 +51,8 @@ export const organizations = pgTable('organizations', {
   id: prefixedId('org'),
   name: text('name').notNull(),
   createdAt: createdAt(),
-  updatedAt: updatedAt(),
-})
+  updatedAt: updatedAt()
+});
 
 /**
  * Branches — sub-tenant scope within an organization.
@@ -64,8 +64,8 @@ export const branches = pgTable('branches', {
   name: text('name').notNull(),
   code: text('code').notNull(),
   createdAt: createdAt(),
-  updatedAt: updatedAt(),
-})
+  updatedAt: updatedAt()
+});
 
 /**
  * Users — principals in the system.
@@ -78,8 +78,8 @@ export const users = pgTable('users', {
   email: text('email').notNull().unique(),
   displayName: text('display_name').notNull(),
   createdAt: createdAt(),
-  updatedAt: updatedAt(),
-})
+  updatedAt: updatedAt()
+});
 
 /**
  * Roles — tenant-scoped authorization roles.
@@ -93,8 +93,8 @@ export const roles = pgTable('roles', {
   description: text('description'),
   permissionIds: jsonb('permission_ids').notNull().$type<string[]>().default(sql`'[]'::jsonb`),
   createdAt: createdAt(),
-  updatedAt: updatedAt(),
-})
+  updatedAt: updatedAt()
+});
 
 /**
  * Memberships — links users to roles within a branch.
@@ -108,8 +108,8 @@ export const memberships = pgTable('memberships', {
   userId: text('user_id').notNull(),
   roleId: text('role_id').notNull(),
   createdAt: createdAt(),
-  updatedAt: updatedAt(),
-})
+  updatedAt: updatedAt()
+});
 
 /**
  * AuditLog — append-only record of all commands that modified state.
@@ -125,8 +125,8 @@ export const auditLog = pgTable('audit_log', {
   resourceId: text('resource_id').notNull(), // the entity modified
   autonomyLevel: text('autonomy_level').notNull(), // "suggest" | "assist" | "auto"
   details: jsonb('details'), // what changed (optional)
-  createdAt: createdAt(),
-})
+  createdAt: createdAt()
+});
 
 /**
  * DocumentSequence — per-tenant, per-series sequence counter for gapless document numbers.
@@ -144,8 +144,8 @@ export const documentSequences = pgTable('document_sequences', {
   value: integer('value').notNull().default(0), // current sequence counter
   gapless: boolean('gapless').notNull().default(true), // if true, use row-lock; if false, use fast path
   createdAt: createdAt(),
-  updatedAt: updatedAt(),
-})
+  updatedAt: updatedAt()
+});
 
 /**
  * Example resource: invoices.
@@ -164,5 +164,5 @@ export const invoices = pgTable('invoices', {
   amount: integer('amount').notNull(), // in minor units (cents)
   status: text('status').notNull().default('draft'), // draft | posted | cancelled
   createdAt: createdAt(),
-  updatedAt: updatedAt(),
-})
+  updatedAt: updatedAt()
+});

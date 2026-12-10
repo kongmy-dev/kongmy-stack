@@ -16,28 +16,26 @@
  *   const response = encodeMoneyToWire(input);    // VO → wire
  */
 
-// Money VO
-export { Money, type RoundingMode } from './money'
-
 // Allocation
 export {
-  allocateByRatios,
-  allocateByWeights,
   type AllocationResult,
-} from './allocation'
-
+  allocateByRatios,
+  allocateByWeights
+} from './allocation.ts';
 // Codec (zod schemas + transforms)
 export {
-  money,
-  moneyWire,
-  moneyScalar,
-  currencyCode,
-  exchangeRate,
-  encodeMoneyToWire,
-  moneyResponse,
-  type MoneyInput,
-  type MoneyWire,
-  type MoneyScalar,
   type CurrencyCode,
+  currencyCode,
   type ExchangeRate,
-} from './codec'
+  encodeMoneyToWire,
+  exchangeRate,
+  type MoneyInput,
+  type MoneyScalar,
+  type MoneyWire,
+  money,
+  moneyResponse,
+  moneyScalar,
+  moneyWire
+} from './codec.ts';
+// Money VO
+export { Money, type RoundingMode } from './money.ts';

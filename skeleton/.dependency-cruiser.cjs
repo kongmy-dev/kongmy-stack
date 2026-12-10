@@ -13,11 +13,11 @@ module.exports = {
         'Packages (contract, core, db) are app-agnostic. Must never import from apps/* (top layer).',
       severity: 'error',
       from: {
-        path: '^packages',
+        path: '^packages'
       },
       to: {
-        path: '^apps',
-      },
+        path: '^apps'
+      }
     },
     {
       name: 'no-unresolvable',
@@ -26,67 +26,67 @@ module.exports = {
       severity: 'error',
       from: {},
       to: {
-        couldNotResolve: true,
-      },
+        couldNotResolve: true
+      }
     },
     {
       name: 'contract-only-zod',
       comment: 'packages/contract imports only zod. Never the OpenAPI adapter.',
       severity: 'error',
       from: {
-        path: '^packages/contract/src',
+        path: '^packages/contract/src'
       },
       to: {
-        path: '^(?!node_modules/zod|packages/contract)',
-      },
+        path: '^(?!node_modules/zod|packages/contract)'
+      }
     },
     {
       name: 'core-no-db-hono',
       comment: 'packages/core is pure domain. No db, hono, I/O, or runtime APIs.',
       severity: 'error',
       from: {
-        path: '^packages/core/src',
+        path: '^packages/core/src'
       },
       to: {
-        path: '^(packages/db|node_modules/hono)',
-      },
+        path: '^(packages/db|node_modules/hono)'
+      }
     },
     {
       name: 'db-no-hono-apps',
       comment: 'packages/db never imports apps or hono.',
       severity: 'error',
       from: {
-        path: '^packages/db/src',
+        path: '^packages/db/src'
       },
       to: {
-        path: '^(apps|node_modules/hono)',
-      },
+        path: '^(apps|node_modules/hono)'
+      }
     },
     {
       name: 'api-routes-no-db-repos',
       comment: 'API routes import contract and services, never db repos directly.',
       severity: 'error',
       from: {
-        path: '^apps/api/src/routes',
+        path: '^apps/api/src/routes'
       },
       to: {
-        path: '^packages/db/src',
-      },
+        path: '^packages/db/src'
+      }
     },
     {
       name: 'services-no-hono',
       comment: 'Services never see hono.Context. Keeps them transport-agnostic.',
       severity: 'error',
       from: {
-        path: '^apps/api/src/services',
+        path: '^apps/api/src/services'
       },
       to: {
-        path: '^node_modules/hono',
-      },
-    },
+        path: '^node_modules/hono'
+      }
+    }
   ],
   options: {
     doNotFollow: 'node_modules',
-    includeOnly: '^(packages|apps|scripts|\\.)',
-  },
-}
+    includeOnly: '^(packages|apps|scripts|\\.)'
+  }
+};

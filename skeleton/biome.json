@@ -25,6 +25,7 @@
     "lineWidth": 100,
     "lineEnding": "lf"
   },
+  "css": { "parser": { "tailwindDirectives": true } },
   "javascript": {
     "formatter": {
       "quoteStyle": "single",
@@ -40,6 +41,7 @@
     "rules": {
       "preset": "recommended",
       "correctness": {
+        "useImportExtensions": "error",
         "noUnusedVariables": "error",
         "noUnusedImports": "error",
         "noUnusedFunctionParameters": "error"
@@ -80,7 +82,15 @@
       }
     },
     {
-      "includes": ["**/scripts/**", "**/tooling/**", "**/acceptance/**", "**/cli.ts", "**/*-cli.ts"],
+      "includes": [
+        "**/scripts/**",
+        "**/tooling/**",
+        "**/acceptance/**",
+        "**/tests/restart/**",
+        "**/tests/fixtures/**",
+        "**/cli.ts",
+        "**/*-cli.ts"
+      ],
       "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
     }
   ]

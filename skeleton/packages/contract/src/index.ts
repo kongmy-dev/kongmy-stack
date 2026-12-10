@@ -15,143 +15,137 @@
 // Scalars (ADR-0009)
 // ============================================================================
 
+export type {
+  Address,
+  AuditStamp,
+  BasisPoints,
+  CurrencyCode,
+  DateOnly,
+  DateTime,
+  DocumentNumber,
+  DocumentStatus,
+  Email,
+  ExchangeRate,
+  FileRef,
+  Money,
+  Phone,
+  Quantity,
+  TaxCode,
+  Timezone,
+  UnitOfMeasure,
+  Version
+} from './scalars.ts';
 export {
-  // Identifiers
-  id,
-  // Money & Currency
-  currencyCode,
-  money,
-  exchangeRate,
-  // Quantities & Units
-  unitOfMeasure,
-  quantity,
+  address,
+  // Audit & Versioning
+  auditStamp,
   // Tax & Rates
   basisPoints,
-  taxCode,
+  // Money & Currency
+  currencyCode,
   // Dates & Time
   dateOnly,
   dateTime,
-  timezone,
   // Document Numbering
   documentNumber,
-  // Contact Information
-  phone,
-  email,
-  address,
-  // Files
-  fileRef,
-  // Audit & Versioning
-  auditStamp,
-  version,
   // Domain Enums
   documentStatus,
-} from './scalars.js'
-
-export type {
-  CurrencyCode,
-  Money,
-  ExchangeRate,
-  UnitOfMeasure,
-  Quantity,
-  BasisPoints,
-  TaxCode,
-  DateOnly,
-  DateTime,
-  Timezone,
-  DocumentNumber,
-  Phone,
-  Email,
-  Address,
-  FileRef,
-  AuditStamp,
-  Version,
-  DocumentStatus,
-} from './scalars.js'
+  email,
+  exchangeRate,
+  // Files
+  fileRef,
+  // Identifiers
+  id,
+  money,
+  // Contact Information
+  phone,
+  quantity,
+  taxCode,
+  timezone,
+  // Quantities & Units
+  unitOfMeasure,
+  version
+} from './scalars.ts';
 
 // ============================================================================
 // Errors (ADR-0004, ADR-0009)
 // ============================================================================
 
-export {
-  errorCode,
-  errorEnvelope,
-  httpErrorResponse,
-  validationErrorDetail,
-} from './errors.js'
-
 export type {
   ErrorCode,
   ErrorEnvelope,
   HttpErrorResponse,
-  ValidationErrorDetail,
-} from './errors.js'
+  ValidationErrorDetail
+} from './errors.ts';
+export {
+  errorCode,
+  errorEnvelope,
+  httpErrorResponse,
+  validationErrorDetail
+} from './errors.ts';
 
 // ============================================================================
 // Helpers (ADR-0004, ADR-0008, ADR-0010)
 // ============================================================================
 
-export {
-  paginationQuery,
-  paginationMeta,
-  listResponse,
-  resource,
-  action,
-} from './helpers.js'
-
 export type {
-  PaginationQuery,
-  PaginationMeta,
-  RouteMetadata,
-  PermissionId,
-  ToolDescriptor,
-  ToolResult,
-  ResourceOptions,
-  ResourceContract,
-  ActionOptions,
   ActionContract,
-} from './helpers.js'
+  ActionOptions,
+  PaginationMeta,
+  PaginationQuery,
+  PermissionId,
+  ResourceContract,
+  ResourceOptions,
+  RouteMetadata,
+  ToolDescriptor,
+  ToolResult
+} from './helpers.ts';
+export {
+  action,
+  listResponse,
+  paginationMeta,
+  paginationQuery,
+  resource
+} from './helpers.ts';
 
 // ============================================================================
 // Document Lifecycle (ADR-0009)
 // ============================================================================
 
-export { documentLifecycle } from './document-lifecycle.js'
-
 export type {
-  DocumentLifecycleState,
-  DocumentLifecycleOptions,
   DocumentLifecycleActions,
-} from './document-lifecycle.js'
+  DocumentLifecycleOptions,
+  DocumentLifecycleState
+} from './document-lifecycle.ts';
+export { documentLifecycle } from './document-lifecycle.ts';
 
 // ============================================================================
 // Realtime (ADR-0006)
 // ============================================================================
 
-export { realtimeEventSchema } from './realtime.js'
-
-export type { RealtimeEvent } from './realtime.js'
+export type { RealtimeEvent } from './realtime.ts';
+export { realtimeEventSchema } from './realtime.ts';
 
 // ============================================================================
 // Example Contract (Reference)
 // ============================================================================
 
-export {
-  invoiceResource,
-  invoiceLifecycle,
-  sendInvoiceAction,
-  invoiceDraft,
-  invoicePosted,
-  invoiceListItem,
-  invoiceCreateInput,
-  invoiceUpdateInput,
-} from './example.js'
-
 export type {
-  InvoiceDraft,
-  InvoicePosted,
-  InvoiceListItem,
   InvoiceCreateInput,
+  InvoiceDraft,
+  InvoiceListItem,
+  InvoicePosted,
   InvoiceUpdateInput,
   SendInvoiceInput,
-  SendInvoiceOutput,
-} from './example.js'
+  SendInvoiceOutput
+} from './example.ts';
+export {
+  invoiceCreateInput,
+  invoiceDraft,
+  invoiceLifecycle,
+  invoiceListItem,
+  invoicePosted,
+  invoiceResource,
+  invoiceUpdateInput,
+  sendInvoiceAction
+} from './example.ts';

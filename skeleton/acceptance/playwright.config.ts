@@ -6,14 +6,14 @@
  * - Web Vite dev server on a free port, /api proxy pointed at API_PORT
  */
 
-import { defineConfig, devices } from '@playwright/test'
-import { fileURLToPath } from 'node:url'
-import path from 'node:path'
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, devices } from '@playwright/test';
 
-const API_PORT = process.env.API_PORT || '3100'
-const WEB_PORT = process.env.WEB_PORT || '5174'
+const API_PORT = process.env.API_PORT || '3100';
+const WEB_PORT = process.env.WEB_PORT || '5174';
 // webServer commands run relative to this config's dir (acceptance/); anchor them at skeleton root
-const skeletonRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const skeletonRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export default defineConfig({
   testDir: '.',
@@ -25,7 +25,7 @@ export default defineConfig({
   reporter: 'html',
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
-    trace: 'on-first-retry',
+    trace: 'on-first-retry'
   },
 
   webServer: [
@@ -35,8 +35,8 @@ export default defineConfig({
       url: `http://localhost:${API_PORT}/health`,
       reuseExistingServer: !process.env.CI,
       env: {
-        PORT: API_PORT,
-      },
+        PORT: API_PORT
+      }
     },
     {
       command: 'bun run --cwd apps/web dev',
@@ -45,15 +45,15 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       env: {
         WEB_PORT,
-        VITE_API_PORT: API_PORT,
-      },
-    },
+        VITE_API_PORT: API_PORT
+      }
+    }
   ],
 
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-  ],
-})
+      use: { ...devices['Desktop Chrome'] }
+    }
+  ]
+});

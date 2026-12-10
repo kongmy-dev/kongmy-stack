@@ -6,18 +6,18 @@
 
 import type {
   InvoiceCreateInput,
-  InvoiceUpdateInput,
   InvoiceListItem,
-  RealtimeEvent,
-} from '@kongmy-stack/contract'
-import { NotFoundError, ValidationError } from '@kongmy-stack/core'
-import { invoiceRepo, generateId, getRawExecutor, type TenantScope } from '@kongmy-stack/db'
-import type { AppBindings } from '../main.js'
+  InvoiceUpdateInput,
+  RealtimeEvent
+} from '@kongmy-stack/contract';
+import { NotFoundError, ValidationError } from '@kongmy-stack/core';
+import { generateId, getRawExecutor, invoiceRepo, type TenantScope } from '@kongmy-stack/db';
+import type { AppBindings } from '../main.ts';
 
-type Ctx = AppBindings['Variables']
+type Ctx = AppBindings['Variables'];
 
 function scopeOf(ctx: Ctx): TenantScope {
-  return { org: ctx.tenant.orgId, branch: ctx.tenant.branchId }
+  return { org: ctx.tenant.orgId, branch: ctx.tenant.branchId };
 }
 
 /**
@@ -37,32 +37,32 @@ function publishInvoiceEvent(
     organizationId: ctx.tenant.orgId,
     timestamp: new Date().toISOString(),
     userId: ctx.user.id,
-    data,
-  }
-  ctx.publisher.publish(event)
+    data
+  };
+  ctx.publisher.publish(event);
 }
 
 async function writeAudit(ctx: Ctx, action: string, resourceId: string) {
-  const auditId = generateId('audit')
-  const rawDb = getRawExecutor(ctx.db)
+  const auditId = generateId('audit');
+  const rawDb = getRawExecutor(ctx.db);
   await rawDb.query(
     `INSERT INTO audit_log (audit_id, organization_id, user_id, action, resource_type, resource_id, autonomy_level, created_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`,
     [auditId, ctx.tenant.orgId, ctx.user.id, action, 'invoice', resourceId, 'auto']
-  )
-  return auditId
+  );
+  return auditId;
 }
 
 export async function listInvoices(ctx: Ctx, query: { limit: number; offset: number }) {
-  ctx.authz.assert('invoice:read')
-  const scope = scopeOf(ctx)
+  ctx.authz.assert('invoice:read');
+  const scope = scopeOf(ctx);
 
   const result = await invoiceRepo.list(ctx.db, scope, {
     limit: query.limit,
-    offset: query.offset,
-  })
+    offset: query.offset
+  });
 
-  const data: InvoiceListItem[] = result.items.map(inv => ({
+  const data: InvoiceListItem[] = result.items.map((inv) => ({
     id: inv.inv_id as InvoiceListItem['id'],
     number: inv.invoice_number as InvoiceListItem['number'],
     status: inv.status as InvoiceListItem['status'],
@@ -70,8 +70,8 @@ export async function listInvoices(ctx: Ctx, query: { limit: number; offset: num
     issuedDate: inv.issued_date,
     dueDate: inv.due_date,
     total: inv.amount,
-    createdAt: inv.created_at,
-  }))
+    createdAt: inv.created_at
+  }));
 
   return {
     data,
@@ -79,18 +79,18 @@ export async function listInvoices(ctx: Ctx, query: { limit: number; offset: num
       limit: query.limit,
       offset: query.offset,
       total: result.total,
-      hasMore: query.offset + query.limit < result.total,
-    },
-  }
+      hasMore: query.offset + query.limit < result.total
+    }
+  };
 }
 
 export async function getInvoice(ctx: Ctx, id: string) {
-  ctx.authz.assert('invoice:read')
-  const scope = scopeOf(ctx)
+  ctx.authz.assert('invoice:read');
+  const scope = scopeOf(ctx);
 
-  const invoice = await invoiceRepo.getById(ctx.db, scope, id)
+  const invoice = await invoiceRepo.getById(ctx.db, scope, id);
   if (!invoice) {
-    throw new NotFoundError(`Invoice ${id} not found`)
+    throw new NotFoundError(`Invoice ${id} not found`);
   }
 
   return {
@@ -108,18 +108,18 @@ export async function getInvoice(ctx: Ctx, id: string) {
     totalTax: 0,
     total: invoice.amount,
     createdAt: invoice.created_at,
-    updatedAt: invoice.updated_at,
-  }
+    updatedAt: invoice.updated_at
+  };
 }
 
 export async function createInvoice(ctx: Ctx, input: InvoiceCreateInput) {
-  ctx.authz.assert('invoice:create')
-  const scope = scopeOf(ctx)
+  ctx.authz.assert('invoice:create');
+  const scope = scopeOf(ctx);
 
   if (!input.lineItems || input.lineItems.length === 0) {
     throw new ValidationError('At least one line item required', {
-      lineItems: ['Cannot be empty'],
-    })
+      lineItems: ['Cannot be empty']
+    });
   }
 
   const invoice = await invoiceRepo.create(ctx.db, scope, {
@@ -129,16 +129,16 @@ export async function createInvoice(ctx: Ctx, input: InvoiceCreateInput) {
     issuedDate: input.issuedDate,
     dueDate: input.dueDate,
     amount: input.total,
-    status: 'draft',
-  })
+    status: 'draft'
+  });
 
   // Domain counter per ADR-0010: track created invoices
-  ctx.meter.inc('invoices_created_total')
+  ctx.meter.inc('invoices_created_total');
 
   ctx.logger.info('invoice_created', {
     invoiceId: invoice.inv_id,
-    requestId: ctx.requestId,
-  })
+    requestId: ctx.requestId
+  });
 
   return {
     id: invoice.inv_id,
@@ -155,33 +155,33 @@ export async function createInvoice(ctx: Ctx, input: InvoiceCreateInput) {
     totalTax: input.totalTax,
     total: invoice.amount,
     createdAt: invoice.created_at,
-    updatedAt: invoice.updated_at,
-  }
+    updatedAt: invoice.updated_at
+  };
 }
 
 export async function updateInvoice(ctx: Ctx, id: string, input: InvoiceUpdateInput) {
-  ctx.authz.assert('invoice:update')
-  const scope = scopeOf(ctx)
+  ctx.authz.assert('invoice:update');
+  const scope = scopeOf(ctx);
 
-  const existing = await invoiceRepo.getById(ctx.db, scope, id)
+  const existing = await invoiceRepo.getById(ctx.db, scope, id);
   if (!existing) {
-    throw new NotFoundError(`Invoice ${id} not found`)
+    throw new NotFoundError(`Invoice ${id} not found`);
   }
 
   if (existing.status !== 'draft') {
     throw new ValidationError('Cannot update posted invoice', {
-      status: ['Draft invoices only'],
-    })
+      status: ['Draft invoices only']
+    });
   }
 
   const updated = await invoiceRepo.update(ctx.db, scope, id, {
-    customerName: input.customerName || existing.customer_name,
-  })
+    customerName: input.customerName || existing.customer_name
+  });
 
   ctx.logger.info('invoice_updated', {
     invoiceId: id,
-    requestId: ctx.requestId,
-  })
+    requestId: ctx.requestId
+  });
 
   return {
     id: updated.inv_id,
@@ -198,42 +198,42 @@ export async function updateInvoice(ctx: Ctx, id: string, input: InvoiceUpdateIn
     totalTax: 0,
     total: updated.amount,
     createdAt: updated.created_at,
-    updatedAt: updated.updated_at,
-  }
+    updatedAt: updated.updated_at
+  };
 }
 
 export async function deleteInvoice(ctx: Ctx, id: string) {
-  ctx.authz.assert('invoice:delete')
-  const scope = scopeOf(ctx)
+  ctx.authz.assert('invoice:delete');
+  const scope = scopeOf(ctx);
 
-  const existing = await invoiceRepo.getById(ctx.db, scope, id)
+  const existing = await invoiceRepo.getById(ctx.db, scope, id);
   if (!existing) {
-    throw new NotFoundError(`Invoice ${id} not found`)
+    throw new NotFoundError(`Invoice ${id} not found`);
   }
 
   if (existing.status !== 'draft') {
     throw new ValidationError('Cannot delete posted invoice', {
-      status: ['Draft invoices only'],
-    })
+      status: ['Draft invoices only']
+    });
   }
 
-  await invoiceRepo.delete(ctx.db, scope, id)
+  await invoiceRepo.delete(ctx.db, scope, id);
 
   ctx.logger.info('invoice_deleted', {
     invoiceId: id,
-    requestId: ctx.requestId,
-  })
+    requestId: ctx.requestId
+  });
 
-  return { success: true }
+  return { success: true };
 }
 
 export async function sendInvoice(ctx: Ctx, id: string) {
-  ctx.authz.assert('invoice:send')
-  const scope = scopeOf(ctx)
+  ctx.authz.assert('invoice:send');
+  const scope = scopeOf(ctx);
 
-  const invoice = await invoiceRepo.getById(ctx.db, scope, id)
+  const invoice = await invoiceRepo.getById(ctx.db, scope, id);
   if (!invoice) {
-    throw new NotFoundError(`Invoice ${id} not found`)
+    throw new NotFoundError(`Invoice ${id} not found`);
   }
 
   // Autonomy gate: draft the notification (suggest level by default)
@@ -245,27 +245,27 @@ export async function sendInvoice(ctx: Ctx, id: string) {
     body: `Please find attached your invoice ${invoice.invoice_number}.`,
     metadata: {
       invoiceId: id,
-      invoiceNumber: invoice.invoice_number,
-    },
-  })
+      invoiceNumber: invoice.invoice_number
+    }
+  });
 
-  const auditId = await writeAudit(ctx, 'invoice:send', id)
+  const auditId = await writeAudit(ctx, 'invoice:send', id);
   ctx.logger.info('invoice_send_drafted', {
     invoiceId: id,
     draftId: notificationDraft.id,
     requestId: ctx.requestId,
-    auditId,
-  })
+    auditId
+  });
 
   // Publish realtime event for subscribers
   publishInvoiceEvent(ctx, 'invoice_sent', id, {
-    notificationDraftId: notificationDraft.id,
-  })
+    notificationDraftId: notificationDraft.id
+  });
 
   return {
     id: invoice.inv_id,
     status: invoice.status,
     notificationDraftId: notificationDraft.id,
-    message: 'Invoice send notification drafted',
-  }
+    message: 'Invoice send notification drafted'
+  };
 }

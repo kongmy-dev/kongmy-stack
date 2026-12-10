@@ -1,4 +1,4 @@
-import type { EventEnvelope } from './envelope.js'
+import type { EventEnvelope } from './envelope.ts';
 
 /**
  * Upcaster: a payload transformation that lifts one version to the next.
@@ -12,7 +12,7 @@ import type { EventEnvelope } from './envelope.js'
  *   currency: 'MYR'
  * })
  */
-export type Upcaster<From = unknown, To = unknown> = (payload: From) => To
+export type Upcaster<From = unknown, To = unknown> = (payload: From) => To;
 
 /**
  * Event schema evolution registry. Maps (type, fromVersion) → upcaster → fromVersion+1.
@@ -30,7 +30,7 @@ export type Upcaster<From = unknown, To = unknown> = (payload: From) => To
  */
 export class UpcasterRegistry {
   /** type → (fromVersion → upcaster to fromVersion+1). */
-  private readonly chains = new Map<string, Map<number, Upcaster>>()
+  private readonly chains = new Map<string, Map<number, Upcaster>>();
 
   /**
    * Register the transform that lifts `type`@`fromVersion` to `fromVersion + 1`.
@@ -48,18 +48,18 @@ export class UpcasterRegistry {
     up: Upcaster<From, To>
   ): this {
     if (!Number.isInteger(fromVersion) || fromVersion < 1) {
-      throw new Error(`fromVersion must be a positive integer, got ${fromVersion}`)
+      throw new Error(`fromVersion must be a positive integer, got ${fromVersion}`);
     }
-    let chain = this.chains.get(type)
+    let chain = this.chains.get(type);
     if (!chain) {
-      chain = new Map()
-      this.chains.set(type, chain)
+      chain = new Map();
+      this.chains.set(type, chain);
     }
     if (chain.has(fromVersion)) {
-      throw new Error(`duplicate upcaster for ${type}@${fromVersion} → ${fromVersion + 1}`)
+      throw new Error(`duplicate upcaster for ${type}@${fromVersion} → ${fromVersion + 1}`);
     }
-    chain.set(fromVersion, up as Upcaster)
-    return this
+    chain.set(fromVersion, up as Upcaster);
+    return this;
   }
 
   /**
@@ -70,11 +70,11 @@ export class UpcasterRegistry {
    * @returns Latest version number
    */
   latestVersion(type: string): number {
-    const chain = this.chains.get(type)
-    if (!chain || chain.size === 0) return 1
-    let version = 1
-    while (chain.has(version)) version++
-    return version
+    const chain = this.chains.get(type);
+    if (!chain || chain.size === 0) return 1;
+    let version = 1;
+    while (chain.has(version)) version++;
+    return version;
   }
 
   /**
@@ -90,23 +90,24 @@ export class UpcasterRegistry {
    * @throws If a cycle is detected in the upcaster chain (should never happen with correct registration)
    */
   upcast<T = unknown>(env: EventEnvelope): EventEnvelope<T> {
-    const chain = this.chains.get(env.type)
-    let version = env.version
-    let payload: unknown = env.payload
+    const chain = this.chains.get(env.type);
+    let version = env.version;
+    let payload: unknown = env.payload;
     if (chain) {
-      const seen = new Set<number>()
+      const seen = new Set<number>();
       // One lookup, not has()+get(): the pair is what forced a non-null assertion here,
       // and the mechanical way to remove that assertion is `chain.get(version)?.(payload)` —
       // which silently assigns undefined when an upcaster is missing instead of running it.
-      let upcaster = chain.get(version)
+      let upcaster = chain.get(version);
       while (upcaster) {
-        if (seen.has(version)) throw new Error(`cycle in upcaster chain for ${env.type}@${version}`)
-        seen.add(version)
-        payload = upcaster(payload)
-        version++
-        upcaster = chain.get(version)
+        if (seen.has(version))
+          throw new Error(`cycle in upcaster chain for ${env.type}@${version}`);
+        seen.add(version);
+        payload = upcaster(payload);
+        version++;
+        upcaster = chain.get(version);
       }
     }
-    return { ...env, version, payload: payload as T }
+    return { ...env, version, payload: payload as T };
   }
 }

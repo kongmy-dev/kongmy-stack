@@ -19,68 +19,68 @@
  * Output: { organizationId, organizationName, branchId, roles, created: true|false }
  */
 
-import { getRawExecutor, type DbInstance } from '@kongmy-stack/db'
+import { type DbInstance, getRawExecutor } from '@kongmy-stack/db';
 
-const generateId = (prefix: string) => `${prefix}_${crypto.randomUUID().slice(0, 8)}`
-const now = new Date().toISOString()
+const generateId = (prefix: string) => `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
+const now = new Date().toISOString();
 
 /**
  * Resolve database adapter from DATABASE_URL (or in-memory with warning).
  * Matches pattern from API's env.ts.
  */
 async function resolveDatabase(): Promise<{ db: DbInstance; isInMemory: boolean }> {
-  const databaseUrl = process.env.DATABASE_URL || 'file::memory:'
+  const databaseUrl = process.env.DATABASE_URL || 'file::memory:';
 
-  // @ts-ignore - runtime imports
+  // @ts-expect-error - runtime imports
   const { createInMemoryAdapter, createPGliteAdapterWithFile, createPostgresAdapter } =
-    await import('@kongmy-stack/db')
+    await import('@kongmy-stack/db');
 
   if (databaseUrl === 'file::memory:' || !databaseUrl) {
-    console.warn('⚠️  DATABASE_URL not set; using in-memory adapter (data will be lost on exit)')
-    const db = await createInMemoryAdapter()
-    return { db, isInMemory: true }
+    console.warn('⚠️  DATABASE_URL not set; using in-memory adapter (data will be lost on exit)');
+    const db = await createInMemoryAdapter();
+    return { db, isInMemory: true };
   }
 
   if (databaseUrl.startsWith('file:')) {
     // File-backed PGlite path (e.g., "file:./dev.db" or "file:/tmp/app.db")
-    const filePath = databaseUrl.replace(/^file:/, '')
-    const db = await createPGliteAdapterWithFile(filePath)
-    return { db, isInMemory: false }
+    const filePath = databaseUrl.replace(/^file:/, '');
+    const db = await createPGliteAdapterWithFile(filePath);
+    return { db, isInMemory: false };
   }
 
   if (databaseUrl.startsWith('postgres://') || databaseUrl.startsWith('postgresql://')) {
     // PostgreSQL URL
-    const db = await createPostgresAdapter(databaseUrl)
-    return { db, isInMemory: false }
+    const db = await createPostgresAdapter(databaseUrl);
+    return { db, isInMemory: false };
   }
 
-  throw new Error(`Invalid DATABASE_URL: ${databaseUrl}`)
+  throw new Error(`Invalid DATABASE_URL: ${databaseUrl}`);
 }
 
 export interface TenantCreateResult {
-  organizationId: string
-  organizationName: string
-  branchId: string
-  branchName: string
+  organizationId: string;
+  organizationName: string;
+  branchId: string;
+  branchName: string;
   roles: {
-    admin: string
-    user: string
-  }
-  created: boolean // true if new, false if already existed
+    admin: string;
+    user: string;
+  };
+  created: boolean; // true if new, false if already existed
 }
 
 export interface TenantConfig {
-  name: string
-  branchName?: string
+  name: string;
+  branchName?: string;
   permissions?: {
-    read: string
-    create: string
-    update: string
-    delete: string
-    post: string
-    cancel: string
-    send: string
-  }
+    read: string;
+    create: string;
+    update: string;
+    delete: string;
+    post: string;
+    cancel: string;
+    send: string;
+  };
 }
 
 /**
@@ -94,8 +94,8 @@ export async function createTenant(
   db: DbInstance,
   config: TenantConfig
 ): Promise<TenantCreateResult> {
-  const executor = getRawExecutor(db)
-  const { name, branchName = 'Main' } = config
+  const executor = getRawExecutor(db);
+  const { name, branchName = 'Main' } = config;
   const permissions = config.permissions || {
     read: 'invoice:read',
     create: 'invoice:create',
@@ -103,10 +103,10 @@ export async function createTenant(
     delete: 'invoice:delete',
     post: 'invoice:post',
     cancel: 'invoice:cancel',
-    send: 'invoice:send',
-  }
+    send: 'invoice:send'
+  };
 
-  const ALL_PERMISSIONS = Object.values(permissions)
+  const ALL_PERMISSIONS = Object.values(permissions);
 
   // ============================================================================
   // Ensure unique constraint on name (idempotency requirement)
@@ -115,7 +115,7 @@ export async function createTenant(
   try {
     await executor.query(
       'ALTER TABLE organizations ADD CONSTRAINT organizations_name_unique UNIQUE (name)'
-    )
+    );
   } catch {
     // Constraint already exists or error — ignore (idempotent)
   }
@@ -127,26 +127,26 @@ export async function createTenant(
   const existing = await executor.query<{ org_id: string }>(
     'SELECT org_id FROM organizations WHERE name = $1 LIMIT 1',
     [name]
-  )
+  );
 
-  const existingOrg = existing.rows[0]
+  const existingOrg = existing.rows[0];
   if (existingOrg) {
     // Organization already exists — return its IDs with created: false
-    const orgId = existingOrg.org_id
+    const orgId = existingOrg.org_id;
 
     // Fetch branch
     const branchQuery = await executor.query(
       'SELECT branch_id FROM branches WHERE organization_id = $1 AND code = $2 LIMIT 1',
       [orgId, branchName.toUpperCase()]
-    )
-    const branchId = branchQuery?.rows?.[0]?.branch_id || generateId('branch')
+    );
+    const branchId = branchQuery?.rows?.[0]?.branch_id || generateId('branch');
 
     // Fetch roles
     const rolesQuery = await executor.query(
       'SELECT role_id, name FROM roles WHERE organization_id = $1',
       [orgId]
-    )
-    const rolesMap = new Map(rolesQuery.rows.map(r => [r.name, r.role_id]))
+    );
+    const rolesMap = new Map(rolesQuery.rows.map((r) => [r.name, r.role_id]));
 
     return {
       organizationId: orgId,
@@ -155,35 +155,35 @@ export async function createTenant(
       branchName,
       roles: {
         admin: rolesMap.get('admin') || generateId('role'),
-        user: rolesMap.get('user') || generateId('role'),
+        user: rolesMap.get('user') || generateId('role')
       },
-      created: false, // Already existed
-    }
+      created: false // Already existed
+    };
   }
 
   // ============================================================================
   // Create new org, branch, and roles
   // ============================================================================
 
-  const orgId = generateId('org')
-  const branchId = generateId('branch')
+  const orgId = generateId('org');
+  const branchId = generateId('branch');
 
   // Insert org
   await executor.query(
     `INSERT INTO organizations (org_id, name, created_at, updated_at)
      VALUES ($1, $2, $3, $4)`,
     [orgId, name, now, now]
-  )
+  );
 
   // Insert branch
   await executor.query(
     `INSERT INTO branches (branch_id, organization_id, name, code, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6)`,
     [branchId, orgId, branchName, branchName.toUpperCase(), now, now]
-  )
+  );
 
   // Admin role: all permissions
-  const adminRoleId = generateId('role')
+  const adminRoleId = generateId('role');
   await executor.query(
     `INSERT INTO roles (role_id, organization_id, name, description, permission_ids, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7)`,
@@ -194,13 +194,13 @@ export async function createTenant(
       'Administrator with all permissions',
       JSON.stringify(ALL_PERMISSIONS),
       now,
-      now,
+      now
     ]
-  )
+  );
 
   // User role: all permissions except delete
-  const userRoleId = generateId('role')
-  const userPermissions = ALL_PERMISSIONS.filter(p => p !== permissions.delete)
+  const userRoleId = generateId('role');
+  const userPermissions = ALL_PERMISSIONS.filter((p) => p !== permissions.delete);
   await executor.query(
     `INSERT INTO roles (role_id, organization_id, name, description, permission_ids, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7)`,
@@ -211,9 +211,9 @@ export async function createTenant(
       'User with limited permissions (no delete)',
       JSON.stringify(userPermissions),
       now,
-      now,
+      now
     ]
-  )
+  );
 
   return {
     organizationId: orgId,
@@ -222,40 +222,40 @@ export async function createTenant(
     branchName,
     roles: {
       admin: adminRoleId,
-      user: userRoleId,
+      user: userRoleId
     },
-    created: true, // Newly created
-  }
+    created: true // Newly created
+  };
 }
 
 // CLI entry point
 if (import.meta.main) {
-  const args = process.argv.slice(2)
+  const args = process.argv.slice(2);
   if (args.length === 0) {
-    console.error('Usage: bun scripts/new-tenant.ts <org-name>')
-    console.error("Example: bun scripts/new-tenant.ts 'Acme Corp'")
-    console.error('')
-    console.error('Set DATABASE_URL to persist to file or postgres:')
-    console.error("  DATABASE_URL='file:./dev.db' bun scripts/new-tenant.ts 'Acme Corp'")
-    process.exit(1)
+    console.error('Usage: bun scripts/new-tenant.ts <org-name>');
+    console.error("Example: bun scripts/new-tenant.ts 'Acme Corp'");
+    console.error('');
+    console.error('Set DATABASE_URL to persist to file or postgres:');
+    console.error("  DATABASE_URL='file:./dev.db' bun scripts/new-tenant.ts 'Acme Corp'");
+    process.exit(1);
   }
 
-  const orgName = args[0]
+  const orgName = args[0];
 
   try {
-    const { db, isInMemory } = await resolveDatabase()
+    const { db, isInMemory } = await resolveDatabase();
 
-    const result = await createTenant(db, { name: orgName })
+    const result = await createTenant(db, { name: orgName });
 
-    console.log(JSON.stringify(result, null, 2))
+    console.log(JSON.stringify(result, null, 2));
 
     if (isInMemory) {
-      console.warn('⚠️  Data saved only to memory; will be lost on exit.')
+      console.warn('⚠️  Data saved only to memory; will be lost on exit.');
     }
   } catch (err) {
-    console.error('Error creating tenant:', err instanceof Error ? err.message : err)
-    process.exit(1)
+    console.error('Error creating tenant:', err instanceof Error ? err.message : err);
+    process.exit(1);
   }
 }
 
-export { resolveDatabase }
+export { resolveDatabase };

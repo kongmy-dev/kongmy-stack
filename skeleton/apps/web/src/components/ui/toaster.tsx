@@ -1,5 +1,5 @@
-import type { CSSProperties } from 'react'
-import { Toaster as Sonner, type ToasterProps } from 'sonner'
+import type { CSSProperties } from 'react';
+import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
 /**
  * Product-lane toast (sonner). Sapphire's editorial toast is the web-component
@@ -15,12 +15,12 @@ function Toaster({ ...props }: ToasterProps) {
         {
           '--normal-bg': 'var(--color-popover)',
           '--normal-text': 'var(--color-popover-foreground)',
-          '--normal-border': 'var(--color-border)',
+          '--normal-border': 'var(--color-border)'
         } as CSSProperties
       }
       {...props}
     />
-  )
+  );
 }
 
-export { Toaster }
+export { Toaster };

@@ -1,5 +1,5 @@
-import Decimal from 'decimal.js'
-import { Money } from './money'
+import Decimal from 'decimal.js';
+import { Money } from './money.ts';
 
 /**
  * ADR-0009: Money allocation algorithm
@@ -27,13 +27,13 @@ export interface AllocationResult {
    * Allocated parts in the same order as input ratios.
    * Guaranteed sum(parts) === total (to the minor unit).
    */
-  parts: Money[]
+  parts: Money[];
 
   /**
    * Total remainder in minor units (diagnostics; should be 0 after allocation).
    * If non-zero, allocation failed.
    */
-  remainder: number
+  remainder: number;
 }
 
 /**
@@ -58,69 +58,69 @@ export interface AllocationResult {
  */
 export function allocateByRatios(total: Money, ratios: Decimal.Value[]): AllocationResult {
   if (ratios.length === 0) {
-    return { parts: [], remainder: total.minor }
+    return { parts: [], remainder: total.minor };
   }
 
   // Validate ratios
-  const decimalRatios = ratios.map(r => new Decimal(r))
-  const sumRatios = decimalRatios.reduce((sum, r) => sum.plus(r), new Decimal(0))
+  const decimalRatios = ratios.map((r) => new Decimal(r));
+  const sumRatios = decimalRatios.reduce((sum, r) => sum.plus(r), new Decimal(0));
 
   if (sumRatios.isZero()) {
-    throw new Error('sum of ratios must be non-zero')
+    throw new Error('sum of ratios must be non-zero');
   }
 
-  if (decimalRatios.some(r => r.isNegative())) {
-    throw new Error('all ratios must be non-negative')
+  if (decimalRatios.some((r) => r.isNegative())) {
+    throw new Error('all ratios must be non-negative');
   }
 
   // Allocate the magnitude and re-apply the sign at the end. Working on |total| keeps flooring and
   // the largest-remainder step symmetric: ROUND_DOWN truncates toward zero, so flooring a negative
   // rounds *up* in value, the parts sum to more than the total, and the remainder goes negative.
-  const sign = total.minor < 0 ? -1 : 1
-  const magnitude = Math.abs(total.minor)
+  const sign = total.minor < 0 ? -1 : 1;
+  const magnitude = Math.abs(total.minor);
 
-  const parts: number[] = []
-  const fractional: Array<{ index: number; fraction: Decimal }> = []
-  let allocatedTotal = 0
+  const parts: number[] = [];
+  const fractional: Array<{ index: number; fraction: Decimal }> = [];
+  let allocatedTotal = 0;
 
   for (const [i, ratio] of decimalRatios.entries()) {
-    const proportion = ratio.dividedBy(sumRatios)
-    const exactAmount = new Decimal(magnitude).times(proportion)
-    const flooredAmount = exactAmount.toDecimalPlaces(0, Decimal.ROUND_DOWN)
+    const proportion = ratio.dividedBy(sumRatios);
+    const exactAmount = new Decimal(magnitude).times(proportion);
+    const flooredAmount = exactAmount.toDecimalPlaces(0, Decimal.ROUND_DOWN);
 
-    parts.push(flooredAmount.toNumber())
-    allocatedTotal += flooredAmount.toNumber()
+    parts.push(flooredAmount.toNumber());
+    allocatedTotal += flooredAmount.toNumber();
 
-    const frac = exactAmount.minus(flooredAmount)
+    const frac = exactAmount.minus(flooredAmount);
     if (!frac.isZero()) {
-      fractional.push({ index: i, fraction: frac })
+      fractional.push({ index: i, fraction: frac });
     }
   }
 
-  const remainder = magnitude - allocatedTotal
+  const remainder = magnitude - allocatedTotal;
   if (remainder < 0) {
     // Unreachable: flooring non-negative parts cannot exceed a non-negative magnitude.
-    throw new Error('allocation error: allocated more than total')
+    throw new Error('allocation error: allocated more than total');
   }
 
   // Sort by fractional part descending, then give the odd units to the largest fractions.
-  fractional.sort((a, b) => b.fraction.comparedTo(a.fraction))
+  fractional.sort((a, b) => b.fraction.comparedTo(a.fraction));
   for (const { index } of fractional.slice(0, remainder)) {
-    parts[index] = (parts[index] ?? 0) + 1
+    parts[index] = (parts[index] ?? 0) + 1;
   }
 
   // Verify
-  const finalTotal = parts.reduce((sum, p) => sum + p, 0)
-  const finalRemainder = magnitude - finalTotal
+  const finalTotal = parts.reduce((sum, p) => sum + p, 0);
+  const finalRemainder = magnitude - finalTotal;
 
   // `0 * -1` is `-0`, which compares equal to 0 with `===` but not under Object.is/toBe. Keep it
   // out of the public result rather than making every caller wonder.
-  const signed = (n: number) => (n === 0 ? 0 : sign * n)
+  const signed = (n: number) => (n === 0 ? 0 : sign * n);
 
   return {
-    parts: parts.map(p => Money.ofMinor(signed(p), total.currency)),
-    remainder: signed(finalRemainder),
-  }
+    parts: parts.map((p) => Money.ofMinor(signed(p), total.currency)),
+    remainder: signed(finalRemainder)
+  };
 }
 
 /**
@@ -133,5 +133,5 @@ export function allocateByRatios(total: Money, ratios: Decimal.Value[]): Allocat
  * // Splits as: 1/(1+2+3), 2/(1+2+3), 3/(1+2+3) of total
  */
 export function allocateByWeights(total: Money, weights: number[]): AllocationResult {
-  return allocateByRatios(total, weights)
+  return allocateByRatios(total, weights);
 }

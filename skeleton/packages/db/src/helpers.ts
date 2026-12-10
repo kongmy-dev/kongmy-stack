@@ -7,20 +7,20 @@
  * No I/O inside these helpers; they're used by repo functions.
  */
 
-import { ulid } from 'ulid'
+import { ulid } from 'ulid';
 
 /**
  * Raw SQL executor interface.
  * Implemented by PGlite and postgres drivers via query() or exec().
  */
 export interface RawExecutor {
-  exec(sql: string): Promise<unknown>
+  exec(sql: string): Promise<unknown>;
   /**
    * Row is the caller's claim about what the SELECT returns — the driver cannot know it.
    * Naming it at the call site beats casting the Record afterwards, which TypeScript
    * rejects outright for non-overlapping shapes and which `as any` was papering over.
    */
-  query<Row = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: Row[] }>
+  query<Row = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: Row[] }>;
 }
 
 /**
@@ -31,11 +31,11 @@ export interface RawExecutor {
  * the return is a RawExecutor either way.
  */
 export function getRawExecutor(db: unknown): RawExecutor {
-  const candidate = (db as { rawDb?: RawExecutor } | null)?.rawDb ?? db
+  const candidate = (db as { rawDb?: RawExecutor } | null)?.rawDb ?? db;
   if (!candidate || typeof (candidate as RawExecutor).query !== 'function') {
-    throw new Error('Database instance does not have rawDb or query method')
+    throw new Error('Database instance does not have rawDb or query method');
   }
-  return candidate as RawExecutor
+  return candidate as RawExecutor;
 }
 
 /**
@@ -46,7 +46,7 @@ export function getRawExecutor(db: unknown): RawExecutor {
  * audit trails, and client-side tracing.
  */
 export function generateId(prefix: string): string {
-  return `${prefix}_${ulid()}`
+  return `${prefix}_${ulid()}`;
 }
 
 /**
@@ -98,7 +98,7 @@ export async function allocateSequenceNumber(
   fiscalYear: number
 ): Promise<number> {
   // Generate a unique ID for this sequence row
-  const seqId = generateId('seq')
+  const seqId = generateId('seq');
 
   // Use raw SQL for atomic upsert with RETURNING
   const result = await executor.query(
@@ -114,21 +114,21 @@ export async function allocateSequenceNumber(
     RETURNING value
   `,
     [seqId, orgId, series, fiscalYear]
-  )
+  );
 
   // Extract the returned value
   if (!result.rows || result.rows.length === 0) {
-    throw new Error(`Failed to allocate sequence for ${series}/${fiscalYear}`)
+    throw new Error(`Failed to allocate sequence for ${series}/${fiscalYear}`);
   }
 
-  const row = result.rows[0]
-  const value = row.value as unknown
+  const row = result.rows[0];
+  const value = row.value as unknown;
 
   if (typeof value !== 'number') {
-    throw new Error(`Invalid sequence value: ${value}`)
+    throw new Error(`Invalid sequence value: ${value}`);
   }
 
-  return value
+  return value;
 }
 
 /**
@@ -156,16 +156,16 @@ export async function getCurrentSequenceValue(
     AND fiscal_year = $3
   `,
     [orgId, series, fiscalYear]
-  )
+  );
 
   if (!result.rows || result.rows.length === 0) {
-    return 0
+    return 0;
   }
 
-  const row = result.rows[0]
-  const value = row.value as unknown
+  const row = result.rows[0];
+  const value = row.value as unknown;
 
-  return typeof value === 'number' ? value : 0
+  return typeof value === 'number' ? value : 0;
 }
 
 /**
@@ -176,8 +176,8 @@ export async function getCurrentSequenceValue(
  * with zero-padding for the sequence (5 digits by convention, adjust as needed).
  */
 export function formatDocumentNumber(series: string, fiscalYear: number, sequence: number): string {
-  const paddedSeq = String(sequence).padStart(5, '0')
-  return `${series}-${fiscalYear}-${paddedSeq}`
+  const paddedSeq = String(sequence).padStart(5, '0');
+  return `${series}-${fiscalYear}-${paddedSeq}`;
 }
 
 /**
@@ -186,5 +186,5 @@ export function formatDocumentNumber(series: string, fiscalYear: number, sequenc
  * Per ADR-0005: all timestamps are UTC strings, set at the repo layer.
  */
 export function getCurrentTimestamp(): string {
-  return new Date().toISOString()
+  return new Date().toISOString();
 }

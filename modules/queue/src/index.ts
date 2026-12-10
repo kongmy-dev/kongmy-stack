@@ -11,6 +11,6 @@
  * @see cf-queues.ts for Workers stub (NotImplemented)
  */
 
-export * from './queue.js'
-export * from './pgboss.js'
-export * from './cf-queues.js'
+export * from './cf-queues.ts';
+export * from './pgboss.ts';
+export * from './queue.ts';

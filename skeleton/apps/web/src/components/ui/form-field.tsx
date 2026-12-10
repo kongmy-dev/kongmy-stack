@@ -6,24 +6,24 @@ import {
   isValidElement,
   type ReactElement,
   type ReactNode,
-  useId,
-} from 'react'
-import { cn } from '@/lib/utils'
-import { Label } from '@/components/ui/label'
+  useId
+} from 'react';
+import { Label } from '@/components/ui/label.tsx';
+import { cn } from '@/lib/utils.ts';
 
 export interface FormFieldProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   /** Label text. Rendered as <Label htmlFor={fieldId}>. */
-  label?: ReactNode
+  label?: ReactNode;
   /** Mark field as required (visual asterisk + required prop on the child input). */
-  required?: boolean
+  required?: boolean;
   /** Helper text shown under the field. Wired as aria-describedby on the child. */
-  hint?: ReactNode
+  hint?: ReactNode;
   /** Error message. Overrides hint when present; sets aria-invalid on the child. */
-  error?: ReactNode
+  error?: ReactNode;
   /** The form control (Input, Textarea, NativeSelect, Select, etc.) as a single child. */
-  children: ReactElement
+  children: ReactElement;
   /** Explicit id; auto-generated if omitted. */
-  id?: string
+  id?: string;
 }
 
 /**
@@ -43,24 +43,24 @@ export interface FormFieldProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ch
  */
 const FormField = forwardRef<HTMLDivElement, FormFieldProps>(
   ({ className, label, required, hint, error, children, id: idProp, ...props }, ref) => {
-    const autoId = useId()
-    const id = idProp || autoId
-    const descriptionIds: string[] = []
-    const hintId = `${id}-hint`
-    const errorId = `${id}-error`
+    const autoId = useId();
+    const id = idProp || autoId;
+    const descriptionIds: string[] = [];
+    const hintId = `${id}-hint`;
+    const errorId = `${id}-error`;
 
-    if (error) descriptionIds.push(errorId)
-    else if (hint) descriptionIds.push(hintId)
+    if (error) descriptionIds.push(errorId);
+    else if (hint) descriptionIds.push(hintId);
 
-    const child = Children.only(children)
+    const child = Children.only(children);
     const childProps = isValidElement(child)
       ? {
           id: (child.props as { id?: string }).id ?? id,
           'aria-describedby': descriptionIds.join(' ') || undefined,
           'aria-invalid': error ? true : undefined,
-          required: required || (child.props as { required?: boolean }).required,
+          required: required || (child.props as { required?: boolean }).required
         }
-      : {}
+      : {};
 
     return (
       <div ref={ref} className={cn('flex flex-col gap-1.5', className)} {...props}>
@@ -82,9 +82,9 @@ const FormField = forwardRef<HTMLDivElement, FormFieldProps>(
           </p>
         ) : null}
       </div>
-    )
+    );
   }
-)
-FormField.displayName = 'FormField'
+);
+FormField.displayName = 'FormField';
 
-export { FormField }
+export { FormField };

@@ -14,33 +14,33 @@
  *   const fetched = await invoiceRepo.getById(db, { org, branch }, id);
  */
 
-import type { DbInstance } from './adapters/in-memory'
-import { type RawExecutor, generateId, getCurrentTimestamp, getRawExecutor } from './helpers'
-import type { TenantScope } from './with-scope'
-import { assertEntityInScope } from './with-scope'
+import type { DbInstance } from './adapters/in-memory.ts';
+import { generateId, getCurrentTimestamp, getRawExecutor, type RawExecutor } from './helpers.ts';
+import type { TenantScope } from './with-scope.ts';
+import { assertEntityInScope } from './with-scope.ts';
 
 export interface Invoice {
-  inv_id: string
-  organization_id: string
-  branch_id: string
-  invoice_number: string
-  customer_name: string
-  issued_date: string
-  due_date: string
-  amount: number
-  status: string
-  created_at: string
-  updated_at: string
+  inv_id: string;
+  organization_id: string;
+  branch_id: string;
+  invoice_number: string;
+  customer_name: string;
+  issued_date: string;
+  due_date: string;
+  amount: number;
+  status: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface InvoiceInput {
-  branchId: string
-  invoiceNumber: string
-  customerName: string
-  issuedDate: string
-  dueDate: string
-  amount: number
-  status?: string
+  branchId: string;
+  invoiceNumber: string;
+  customerName: string;
+  issuedDate: string;
+  dueDate: string;
+  amount: number;
+  status?: string;
 }
 
 /**
@@ -56,9 +56,9 @@ export const invoiceRepo = {
     scope: TenantScope,
     input: InvoiceInput
   ): Promise<Invoice> {
-    const id = generateId('inv')
-    const now = getCurrentTimestamp()
-    const executor = getRawExecutor(db)
+    const id = generateId('inv');
+    const now = getCurrentTimestamp();
+    const executor = getRawExecutor(db);
 
     const invoice: Invoice = {
       inv_id: id,
@@ -71,8 +71,8 @@ export const invoiceRepo = {
       amount: input.amount,
       status: input.status || 'draft',
       created_at: now,
-      updated_at: now,
-    }
+      updated_at: now
+    };
 
     // Insert using raw SQL
     await executor.query(
@@ -93,11 +93,11 @@ export const invoiceRepo = {
         invoice.amount,
         invoice.status,
         invoice.created_at,
-        invoice.updated_at,
+        invoice.updated_at
       ]
-    )
+    );
 
-    return invoice
+    return invoice;
   },
 
   /**
@@ -109,22 +109,22 @@ export const invoiceRepo = {
     scope: TenantScope,
     id: string
   ): Promise<Invoice | null> {
-    const executor = getRawExecutor(db)
+    const executor = getRawExecutor(db);
     const result = await executor.query(
       `
       SELECT * FROM invoices
       WHERE inv_id = $1
     `,
       [id]
-    )
+    );
 
     if (!result.rows || result.rows.length === 0) {
-      return null
+      return null;
     }
 
-    const invoice = result.rows[0] as unknown as Invoice
-    assertEntityInScope(invoice, scope)
-    return invoice
+    const invoice = result.rows[0] as unknown as Invoice;
+    assertEntityInScope(invoice, scope);
+    return invoice;
   },
 
   /**
@@ -136,9 +136,9 @@ export const invoiceRepo = {
     scope: TenantScope,
     options?: { limit?: number; offset?: number }
   ): Promise<{ items: Invoice[]; total: number }> {
-    const limit = options?.limit || 10
-    const offset = options?.offset || 0
-    const executor = getRawExecutor(db)
+    const limit = options?.limit || 10;
+    const offset = options?.offset || 0;
+    const executor = getRawExecutor(db);
 
     const countResult = await executor.query(
       `
@@ -146,10 +146,10 @@ export const invoiceRepo = {
       WHERE organization_id = $1 AND branch_id = $2
     `,
       [scope.org, scope.branch]
-    )
+    );
 
     const total =
-      countResult.rows && countResult.rows.length > 0 ? (countResult.rows[0].count as number) : 0
+      countResult.rows && countResult.rows.length > 0 ? (countResult.rows[0].count as number) : 0;
 
     const itemsResult = await executor.query(
       `
@@ -159,11 +159,11 @@ export const invoiceRepo = {
       LIMIT $3 OFFSET $4
     `,
       [scope.org, scope.branch, limit, offset]
-    )
+    );
 
-    const items = (itemsResult.rows || []) as unknown as Invoice[]
+    const items = (itemsResult.rows || []) as unknown as Invoice[];
 
-    return { items, total }
+    return { items, total };
   },
 
   /**
@@ -180,46 +180,46 @@ export const invoiceRepo = {
     id: string,
     input: Partial<InvoiceInput>
   ): Promise<Invoice> {
-    const executor = getRawExecutor(db)
+    const executor = getRawExecutor(db);
     // Fetch to check scope
-    const existing = await this.getById(db, scope, id)
+    const existing = await this.getById(db, scope, id);
     if (!existing) {
-      throw new Error(`Invoice ${id} not found`)
+      throw new Error(`Invoice ${id} not found`);
     }
 
-    const now = getCurrentTimestamp()
-    const sets: string[] = []
-    const params: unknown[] = []
+    const now = getCurrentTimestamp();
+    const sets: string[] = [];
+    const params: unknown[] = [];
     const set = (column: string, value: unknown) => {
-      params.push(value)
-      sets.push(`${column} = $${params.length}`)
-    }
+      params.push(value);
+      sets.push(`${column} = $${params.length}`);
+    };
 
-    if (input.branchId) set('branch_id', input.branchId)
-    if (input.invoiceNumber) set('invoice_number', input.invoiceNumber)
-    if (input.customerName) set('customer_name', input.customerName)
-    if (input.issuedDate) set('issued_date', input.issuedDate)
-    if (input.dueDate) set('due_date', input.dueDate)
-    if (typeof input.amount === 'number') set('amount', input.amount)
-    if (input.status) set('status', input.status)
-    set('updated_at', now)
+    if (input.branchId) set('branch_id', input.branchId);
+    if (input.invoiceNumber) set('invoice_number', input.invoiceNumber);
+    if (input.customerName) set('customer_name', input.customerName);
+    if (input.issuedDate) set('issued_date', input.issuedDate);
+    if (input.dueDate) set('due_date', input.dueDate);
+    if (typeof input.amount === 'number') set('amount', input.amount);
+    if (input.status) set('status', input.status);
+    set('updated_at', now);
 
     // Scope the write too. getById already asserted it, but a WHERE that only trusts a prior read
     // is one refactor away from a cross-tenant write.
-    params.push(id)
-    const idParam = `$${params.length}`
-    params.push(scope.org)
-    const orgParam = `$${params.length}`
+    params.push(id);
+    const idParam = `$${params.length}`;
+    params.push(scope.org);
+    const orgParam = `$${params.length}`;
 
     const result = await executor.query(
       `UPDATE invoices SET ${sets.join(', ')}
         WHERE inv_id = ${idParam} AND organization_id = ${orgParam}
         RETURNING inv_id`,
       params
-    )
+    );
 
     if (!result.rows || result.rows.length === 0) {
-      throw new Error(`Invoice ${id} not found`)
+      throw new Error(`Invoice ${id} not found`);
     }
 
     return {
@@ -231,8 +231,8 @@ export const invoiceRepo = {
       ...(input.dueDate && { due_date: input.dueDate }),
       ...(typeof input.amount === 'number' && { amount: input.amount }),
       ...(input.status && { status: input.status }),
-      updated_at: now,
-    }
+      updated_at: now
+    };
   },
 
   /**
@@ -243,17 +243,17 @@ export const invoiceRepo = {
     scope: TenantScope,
     id: string
   ): Promise<void> {
-    const executor = getRawExecutor(db)
+    const executor = getRawExecutor(db);
     // Fetch to check scope
-    const existing = await this.getById(db, scope, id)
+    const existing = await this.getById(db, scope, id);
     if (!existing) {
-      throw new Error(`Invoice ${id} not found`)
+      throw new Error(`Invoice ${id} not found`);
     }
 
     // Scope the delete too — see update(): the WHERE should not depend on a prior read for isolation.
     await executor.query('DELETE FROM invoices WHERE inv_id = $1 AND organization_id = $2', [
       id,
-      scope.org,
-    ])
-  },
-}
+      scope.org
+    ]);
+  }
+};

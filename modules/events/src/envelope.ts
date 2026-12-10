@@ -1,5 +1,5 @@
-import { z } from 'zod'
-import { uuidv7 } from 'uuidv7'
+import { uuidv7 } from 'uuidv7';
+import { z } from 'zod';
 
 /**
  * Actor type: who/what caused an event.
@@ -7,8 +7,8 @@ import { uuidv7 } from 'uuidv7'
  */
 export const ActorTypeSchema = z
   .enum(['human', 'agent', 'system'])
-  .describe('Actor type: human, agent, or system')
-export type ActorType = z.infer<typeof ActorTypeSchema>
+  .describe('Actor type: human, agent, or system');
+export type ActorType = z.infer<typeof ActorTypeSchema>;
 
 /**
  * Actor: who/what caused an event.
@@ -17,9 +17,9 @@ export type ActorType = z.infer<typeof ActorTypeSchema>
 export const ActorSchema = z.object({
   id: z.string().describe('Unique identifier of the actor (user ID, agent ID, or system name)'),
   type: ActorTypeSchema,
-  model: z.string().nullable().describe('LLM model identifier if type is agent; null otherwise'),
-})
-export type Actor = z.infer<typeof ActorSchema>
+  model: z.string().nullable().describe('LLM model identifier if type is agent; null otherwise')
+});
+export type Actor = z.infer<typeof ActorSchema>;
 
 /**
  * A domain event before sealing into an envelope.
@@ -28,14 +28,9 @@ export type Actor = z.infer<typeof ActorSchema>
 export const DomainEventSchema = z.object({
   type: z.string().describe('Event type identifier (e.g. invoice.posted, order.shipped)'),
   payload: z.unknown().describe('Event payload; shape depends on type and version'),
-  version: z
-    .number()
-    .int()
-    .positive()
-    .optional()
-    .describe('Schema version of payload (default: 1)'),
-})
-export type DomainEvent<T = unknown> = z.infer<typeof DomainEventSchema> & { payload: T }
+  version: z.number().int().positive().optional().describe('Schema version of payload (default: 1)')
+});
+export type DomainEvent<T = unknown> = z.infer<typeof DomainEventSchema> & { payload: T };
 
 /**
  * Canonical, immutable event envelope (exactly-once delivery seam).
@@ -66,9 +61,9 @@ export const EventEnvelopeSchema = z.object({
     .describe('ID of the command that caused this event (traceability)'),
   correlationId: z.string().describe('Trace ID; groups related events across time and services'),
   payload: z.unknown().describe('Event payload'),
-  createdAt: z.string().datetime().describe('ISO-8601 UTC timestamp when event was sealed'),
-})
-export type EventEnvelope<T = unknown> = z.infer<typeof EventEnvelopeSchema> & { payload: T }
+  createdAt: z.string().datetime().describe('ISO-8601 UTC timestamp when event was sealed')
+});
+export type EventEnvelope<T = unknown> = z.infer<typeof EventEnvelopeSchema> & { payload: T };
 
 /**
  * Context supplied by the backbone when sealing a domain event into an envelope.
@@ -81,9 +76,9 @@ export const SealContextSchema = z.object({
   causationId: z.string().nullable().describe('Command ID that caused this event'),
   correlationId: z.string().describe('Trace ID'),
   seq: z.number().int().nonnegative().describe('Per-branch sequence number'),
-  hlc: z.string().describe('HLC timestamp (encoded)'),
-})
-export type SealContext = z.infer<typeof SealContextSchema>
+  hlc: z.string().describe('HLC timestamp (encoded)')
+});
+export type SealContext = z.infer<typeof SealContextSchema>;
 
 /**
  * Seal a domain event into a canonical EventEnvelope.
@@ -107,6 +102,6 @@ export function sealEvent<T>(e: DomainEvent<T>, ctx: SealContext): EventEnvelope
     causationId: ctx.causationId,
     correlationId: ctx.correlationId,
     payload: e.payload,
-    createdAt: new Date().toISOString(),
-  }
+    createdAt: new Date().toISOString()
+  };
 }

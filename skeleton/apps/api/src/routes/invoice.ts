@@ -3,19 +3,19 @@
  * Custom action (send) remains hand-wired.
  */
 
-import { createRoute, type OpenAPIHono } from '@hono/zod-openapi'
-import { z } from 'zod'
-import { invoiceResource } from '@kongmy-stack/contract'
-import type { AppBindings } from '../main.js'
+import { createRoute, type OpenAPIHono } from '@hono/zod-openapi';
+import { invoiceResource } from '@kongmy-stack/contract';
+import { z } from 'zod';
+import { registerResource } from '../lib/registerResource.ts';
+import type { AppBindings } from '../main.ts';
 import {
-  listInvoices,
-  getInvoice,
   createInvoice,
-  updateInvoice,
   deleteInvoice,
+  getInvoice,
+  listInvoices,
   sendInvoice,
-} from '../services/invoice.js'
-import { registerResource } from '../lib/registerResource.js'
+  updateInvoice
+} from '../services/invoice.ts';
 
 // ============================================================================
 // CRUD Route Registration via registerResource
@@ -29,8 +29,8 @@ export function registerInvoice(app: OpenAPIHono<AppBindings>) {
     get: getInvoice,
     create: createInvoice,
     update: updateInvoice,
-    delete: deleteInvoice,
-  })
+    delete: deleteInvoice
+  });
 
   // ========================================================================
   // Custom Action: send (hand-wired, not part of CRUD pattern)
@@ -45,15 +45,15 @@ export function registerInvoice(app: OpenAPIHono<AppBindings>) {
       200: {
         description: 'Sent',
         content: {
-          'application/json': { schema: z.object({ id: z.string(), status: z.string() }) },
-        },
-      },
-    },
-  })
+          'application/json': { schema: z.object({ id: z.string(), status: z.string() }) }
+        }
+      }
+    }
+  });
 
-  app.openapi(sendRoute, async c => {
-    const ctx = c.var
-    const id = c.req.param('id') || ''
-    return c.json(await sendInvoice(ctx, id))
-  })
+  app.openapi(sendRoute, async (c) => {
+    const ctx = c.var;
+    const id = c.req.param('id') || '';
+    return c.json(await sendInvoice(ctx, id));
+  });
 }

@@ -20,29 +20,29 @@
 //
 // Usage: bun scripts/check-skill-refs.ts
 
-import * as fs from 'node:fs'
-import * as path from 'node:path'
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 interface CheckResult {
-  pass: boolean
-  errors: string[]
+  pass: boolean;
+  errors: string[];
 }
 
 const result: CheckResult = {
   pass: true,
-  errors: [],
-}
+  errors: []
+};
 
 // Find and read all SKILL.md files
-const skillDir = path.join(process.cwd(), '.claude', 'skills')
-const skillFiles: Array<{ skillName: string; content: string; filePath: string }> = []
+const skillDir = path.join(process.cwd(), '.claude', 'skills');
+const skillFiles: Array<{ skillName: string; content: string; filePath: string }> = [];
 
 if (fs.existsSync(skillDir)) {
   for (const skillName of fs.readdirSync(skillDir)) {
-    const skillPath = path.join(skillDir, skillName, 'SKILL.md')
+    const skillPath = path.join(skillDir, skillName, 'SKILL.md');
     if (fs.existsSync(skillPath)) {
-      const content = fs.readFileSync(skillPath, 'utf-8')
-      skillFiles.push({ skillName, content, filePath: skillPath })
+      const content = fs.readFileSync(skillPath, 'utf-8');
+      skillFiles.push({ skillName, content, filePath: skillPath });
     }
   }
 }
@@ -51,17 +51,17 @@ if (fs.existsSync(skillDir)) {
 // Patterns: backtick-quoted paths (including inline in command examples) and markdown links
 // Skips paths starting with kongmy-stack/ (template-repo references)
 function extractPaths(content: string): Array<{ path: string; line: number }> {
-  const paths: Array<{ path: string; line: number }> = []
-  const lines = content.split('\n')
+  const paths: Array<{ path: string; line: number }> = [];
+  const lines = content.split('\n');
 
   for (const [i, line] of lines.entries()) {
-    const lineNum = i + 1
+    const lineNum = i + 1;
 
     // Pattern 1: Backtick-quoted paths (including inline in command examples)
     // Matches: `path/to/file.ext` or `path-with-dashes/file.ext`
-    const backtickRegex = /`([a-zA-Z0-9.\-_/]+\.[a-zA-Z0-9]+)`/g
+    const backtickRegex = /`([a-zA-Z0-9.\-_/]+\.[a-zA-Z0-9]+)`/g;
     for (const match of line.matchAll(backtickRegex)) {
-      const filePath = match[1]
+      const filePath = match[1];
       // Check if it's a file-like path (contains / and has extension, or is a known template dir)
       if (
         filePath &&
@@ -71,14 +71,14 @@ function extractPaths(content: string): Array<{ path: string; line: number }> {
         // Skip template-repo paths (prefixed with kongmy-stack/)
         !filePath.startsWith('kongmy-stack/')
       ) {
-        paths.push({ path: filePath, line: lineNum })
+        paths.push({ path: filePath, line: lineNum });
       }
     }
 
     // Pattern 2: Markdown links [text](path/to/file)
-    const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g
+    const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
     for (const match of line.matchAll(linkRegex)) {
-      const linkPath = match[2]
+      const linkPath = match[2];
       if (
         linkPath &&
         /^[a-zA-Z]/.test(linkPath) &&
@@ -86,53 +86,53 @@ function extractPaths(content: string): Array<{ path: string; line: number }> {
         // Skip template-repo paths
         !linkPath.startsWith('kongmy-stack/')
       ) {
-        paths.push({ path: linkPath, line: lineNum })
+        paths.push({ path: linkPath, line: lineNum });
       }
     }
   }
 
-  return paths
+  return paths;
 }
 
 // Validate paths exist
-const skeletonRoot = process.cwd()
-let foundErrors = false
+const skeletonRoot = process.cwd();
+let foundErrors = false;
 
 for (const { skillName, content } of skillFiles) {
-  const extractedPaths = extractPaths(content)
-  const seenPaths = new Set<string>()
+  const extractedPaths = extractPaths(content);
+  const seenPaths = new Set<string>();
 
   for (const { path: refPath, line } of extractedPaths) {
     // Skip duplicates in the same file
-    if (seenPaths.has(refPath)) continue
-    seenPaths.add(refPath)
+    if (seenPaths.has(refPath)) continue;
+    seenPaths.add(refPath);
 
     // A skill cites its own references/ and assets/ relative to its folder.
-    const fromRoot = path.join(skeletonRoot, refPath)
-    const fromSkill = path.join(skillDir, skillName, refPath)
+    const fromRoot = path.join(skeletonRoot, refPath);
+    const fromSkill = path.join(skillDir, skillName, refPath);
     if (!fs.existsSync(fromRoot) && !fs.existsSync(fromSkill)) {
-      foundErrors = true
-      result.errors.push(`${skillName}/SKILL.md:${line} — path not found: ${refPath}`)
+      foundErrors = true;
+      result.errors.push(`${skillName}/SKILL.md:${line} — path not found: ${refPath}`);
     }
   }
 }
 
 // Report and exit
-console.log('═'.repeat(60))
-console.log('Skill Reference Check')
-console.log('═'.repeat(60))
-console.log()
+console.log('═'.repeat(60));
+console.log('Skill Reference Check');
+console.log('═'.repeat(60));
+console.log();
 
 if (foundErrors) {
-  console.error('✗ Broken references found:')
-  console.error()
+  console.error('✗ Broken references found:');
+  console.error();
   for (const err of result.errors) {
-    console.error(`  ${err}`)
+    console.error(`  ${err}`);
   }
-  console.error()
-  process.exit(1)
+  console.error();
+  process.exit(1);
 } else {
-  console.log('✓ All skill references are valid')
-  console.log()
-  process.exit(0)
+  console.log('✓ All skill references are valid');
+  console.log();
+  process.exit(0);
 }

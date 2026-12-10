@@ -1,4 +1,4 @@
-import type { EventEnvelope } from './envelope.js'
+import type { EventEnvelope } from './envelope.ts';
 
 /**
  * Minimal database executor interface for raw parameterized queries.
@@ -21,7 +21,7 @@ export interface RawExecutor {
    * @param params - Values to bind to placeholders
    * @returns Object with rows array (may be empty)
    */
-  query(sql: string, params: unknown[]): Promise<{ rows: Record<string, unknown>[] }>
+  query(sql: string, params: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
 }
 
 /**
@@ -30,11 +30,11 @@ export interface RawExecutor {
  */
 export interface ClaimTicket {
   /** Diagnostic identity of the claiming drainer. Exclusion comes from row locks, not this value. */
-  drainerId: string
+  drainerId: string;
   /** ISO-8601 UTC instant this claim expires. Written by the claimer, never derived by a reader. */
-  leaseExpiresAt: string
+  leaseExpiresAt: string;
   /** ISO-8601 UTC "now" used to test whether an existing claim has expired. */
-  now: string
+  now: string;
 }
 
 /**
@@ -73,11 +73,11 @@ export interface ClaimTicket {
  */
 export interface OutboxDrainStore {
   /** Atomically claim this drainer's batch. See invariants 1–3 above. */
-  claimBatch(ticket: ClaimTicket): Promise<EventEnvelope[]>
+  claimBatch(ticket: ClaimTicket): Promise<EventEnvelope[]>;
   /** Mark one event delivered. Must commit independently of `publish()`. See invariant 5. */
-  markPublished(id: string): Promise<void>
+  markPublished(id: string): Promise<void>;
   /** Release claims this ticket still holds on unpublished events. See invariant 4. */
-  releaseClaim(ticket: ClaimTicket): Promise<void>
+  releaseClaim(ticket: ClaimTicket): Promise<void>;
 }
 
 /**
@@ -98,14 +98,14 @@ export interface OutboxStore extends OutboxDrainStore {
   /**
    * Append sealed events within the caller's transaction (first half of the transactional outbox).
    */
-  append(tx: RawExecutor, events: EventEnvelope[]): Promise<void>
+  append(tx: RawExecutor, events: EventEnvelope[]): Promise<void>;
 }
 
 /** Written to `claimed_by`. Diagnostic only — exclusion comes from the row lock, not this value. */
-const DRAINER_ID = `drainer-${crypto.randomUUID()}`
+const DRAINER_ID = `drainer-${crypto.randomUUID()}`;
 
 /** Default drain lease. Must comfortably exceed the slowest publish() in the batch. */
-const DEFAULT_LEASE_MS = 30_000
+const DEFAULT_LEASE_MS = 30_000;
 
 export interface DrainOptions {
   /**
@@ -118,9 +118,9 @@ export interface DrainOptions {
    * double-delivery this lease exists to prevent); too long and recovery after a crash stalls for
    * the remainder of the lease. Set it above your slowest publish().
    */
-  leaseMs?: number | undefined
+  leaseMs?: number | undefined;
   /** Value written to `claimed_by`. Defaults to a per-process id. Diagnostic only. */
-  drainerId?: string | undefined
+  drainerId?: string | undefined;
 }
 
 /**
@@ -168,35 +168,35 @@ export async function drainOutbox(
   publish: (e: EventEnvelope) => Promise<void>,
   opts: DrainOptions = {}
 ): Promise<number> {
-  const leaseMs = opts.leaseMs ?? DEFAULT_LEASE_MS
+  const leaseMs = opts.leaseMs ?? DEFAULT_LEASE_MS;
   const ticket: ClaimTicket = {
     drainerId: opts.drainerId ?? DRAINER_ID,
     leaseExpiresAt: new Date(Date.now() + leaseMs).toISOString(),
-    now: new Date().toISOString(),
-  }
+    now: new Date().toISOString()
+  };
 
-  const claimed = await store.claimBatch(ticket)
-  if (claimed.length === 0) return 0
+  const claimed = await store.claimBatch(ticket);
+  if (claimed.length === 0) return 0;
 
   // Stores are not required to return rows in order, and seq ordering is a guarantee of this module.
-  const batch = [...claimed].sort((a, b) => a.seq - b.seq)
+  const batch = [...claimed].sort((a, b) => a.seq - b.seq);
 
-  let publishedCount = 0
+  let publishedCount = 0;
   try {
     for (const env of batch) {
       // Publish the event (outside any tx to avoid deadlock on single-connection DBs)
-      await publish(env)
+      await publish(env);
 
       // Mark as published immediately after successful publish
-      await store.markPublished(env.id)
-      publishedCount++
+      await store.markPublished(env.id);
+      publishedCount++;
     }
   } finally {
     // Release the claim on anything we did not publish, so the next drain retries at once instead
     // of waiting out the lease. A crash skips this — that path is what leaseMs covers.
     if (publishedCount < batch.length) {
       try {
-        await store.releaseClaim(ticket)
+        await store.releaseClaim(ticket);
       } catch {
         // Best-effort: the lease expiry frees these anyway, and throwing here would mask the
         // publish error that brought us into this block.
@@ -204,5 +204,5 @@ export async function drainOutbox(
     }
   }
 
-  return publishedCount
+  return publishedCount;
 }

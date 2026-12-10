@@ -1,14 +1,14 @@
-import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { forwardRef, type ReactNode } from 'react'
-import { cn } from '@/lib/utils'
-import { Icon } from '@/components/ui/icon'
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { forwardRef, type ReactNode } from 'react';
+import { Icon } from '@/components/ui/icon.tsx';
+import { cn } from '@/lib/utils.ts';
 
 /* ─── Root ──────────────────────────────────────────────────────────── */
 
-const Dialog = DialogPrimitive.Root
-const DialogTrigger = DialogPrimitive.Trigger
-const DialogClose = DialogPrimitive.Close
-const DialogPortal = DialogPrimitive.Portal
+const Dialog = DialogPrimitive.Root;
+const DialogTrigger = DialogPrimitive.Trigger;
+const DialogClose = DialogPrimitive.Close;
+const DialogPortal = DialogPrimitive.Portal;
 
 /* ─── Overlay ───────────────────────────────────────────────────────── */
 
@@ -25,8 +25,8 @@ const DialogOverlay = forwardRef<
     )}
     {...props}
   />
-))
-DialogOverlay.displayName = 'DialogOverlay'
+));
+DialogOverlay.displayName = 'DialogOverlay';
 
 /* ─── Content ───────────────────────────────────────────────────────── */
 
@@ -34,11 +34,11 @@ const DialogContent = forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     /** Max width CSS value */
-    maxWidth?: string
+    maxWidth?: string;
     /** Hide the default close button */
-    hideClose?: boolean
+    hideClose?: boolean;
     /** Accessible label for the close button (override for i18n) */
-    closeLabel?: string
+    closeLabel?: string;
   }
 >(
   (
@@ -72,8 +72,8 @@ const DialogContent = forwardRef<
       </DialogPrimitive.Content>
     </DialogPortal>
   )
-)
-DialogContent.displayName = 'DialogContent'
+);
+DialogContent.displayName = 'DialogContent';
 
 /* ─── Header ────────────────────────────────────────────────────────── */
 
@@ -88,8 +88,8 @@ const DialogHeader = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElem
       {...props}
     />
   )
-)
-DialogHeader.displayName = 'DialogHeader'
+);
+DialogHeader.displayName = 'DialogHeader';
 
 /* ─── Title ─────────────────────────────────────────────────────────── */
 
@@ -102,8 +102,8 @@ const DialogTitle = forwardRef<
     className={cn('m-0 font-semibold font-serif text-(--color-text-strong) text-lg', className)}
     {...props}
   />
-))
-DialogTitle.displayName = 'DialogTitle'
+));
+DialogTitle.displayName = 'DialogTitle';
 
 /* ─── Description ───────────────────────────────────────────────────── */
 
@@ -116,8 +116,8 @@ const DialogDescription = forwardRef<
     className={cn('mt-1 font-sans text-sm text-muted-foreground', className)}
     {...props}
   />
-))
-DialogDescription.displayName = 'DialogDescription'
+));
+DialogDescription.displayName = 'DialogDescription';
 
 /* ─── Body ──────────────────────────────────────────────────────────── */
 
@@ -125,8 +125,8 @@ const DialogBody = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
   ({ className, ...props }, ref) => (
     <div ref={ref} className={cn('flex-1 overflow-y-auto px-6 py-5', className)} {...props} />
   )
-)
-DialogBody.displayName = 'DialogBody'
+);
+DialogBody.displayName = 'DialogBody';
 
 /* ─── Footer ────────────────────────────────────────────────────────── */
 
@@ -138,23 +138,23 @@ const DialogFooter = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElem
       {...props}
     />
   )
-)
-DialogFooter.displayName = 'DialogFooter'
+);
+DialogFooter.displayName = 'DialogFooter';
 
 /* ─── ConfirmDialog (pre-composed) ──────────────────────────────────── */
 
 export interface ConfirmDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  title: string
-  message: string
-  confirmLabel?: string
-  cancelLabel?: string
-  onConfirm: () => void
-  onCancel?: () => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  onConfirm: () => void;
+  onCancel?: () => void;
   /** Red confirm button */
-  isDanger?: boolean
-  children?: ReactNode
+  isDanger?: boolean;
+  children?: ReactNode;
 }
 
 function ConfirmDialog({
@@ -166,12 +166,12 @@ function ConfirmDialog({
   cancelLabel = 'Cancel',
   onConfirm,
   onCancel,
-  isDanger = false,
+  isDanger = false
 }: ConfirmDialogProps) {
   const handleCancel = () => {
-    onCancel?.()
-    onOpenChange(false)
-  }
+    onCancel?.();
+    onOpenChange(false);
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -193,8 +193,8 @@ function ConfirmDialog({
           <button
             type="button"
             onClick={() => {
-              onConfirm()
-              onOpenChange(false)
+              onConfirm();
+              onOpenChange(false);
             }}
             className={cn(
               'cursor-pointer rounded-btn border-none px-5 py-2.5 font-medium font-sans text-sm text-primary-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-offset-2',
@@ -208,7 +208,7 @@ function ConfirmDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
 export {
@@ -223,5 +223,5 @@ export {
   DialogOverlay,
   DialogPortal,
   DialogTitle,
-  DialogTrigger,
-}
+  DialogTrigger
+};

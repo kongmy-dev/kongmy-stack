@@ -1,5 +1,5 @@
-import { z } from 'zod'
-import { action, type ActionContract } from './helpers.js'
+import { z } from 'zod';
+import { type ActionContract, action } from './helpers.ts';
 
 /**
  * ADR-0009: Document lifecycle convention
@@ -13,7 +13,7 @@ import { action, type ActionContract } from './helpers.js'
  * No `soft delete` by default (ADR-0005).
  */
 
-export type DocumentLifecycleState = 'draft' | 'posted' | 'cancelled'
+export type DocumentLifecycleState = 'draft' | 'posted' | 'cancelled';
 
 /**
  * Document lifecycle declaration helper
@@ -36,22 +36,22 @@ export type DocumentLifecycleState = 'draft' | 'posted' | 'cancelled'
 
 export interface DocumentLifecycleOptions {
   /** Resource name (e.g., 'invoice') */
-  resource: string
+  resource: string;
   /** Schema for draft state (editable fields) */
-  draftSchema: z.ZodType
+  draftSchema: z.ZodType;
   /** Schema for posted state (immutable view) */
-  postedSchema: z.ZodType
+  postedSchema: z.ZodType;
   /** Optional: schema for pre-posting validation */
-  validateBeforePost?: z.ZodType
+  validateBeforePost?: z.ZodType;
   /** Summary for post action */
-  postSummary?: string
+  postSummary?: string;
   /** Summary for cancel action */
-  cancelSummary?: string
+  cancelSummary?: string;
 }
 
 export interface DocumentLifecycleActions {
-  post: ActionContract
-  cancel: ActionContract
+  post: ActionContract;
+  cancel: ActionContract;
 }
 
 /**
@@ -70,9 +70,9 @@ export interface DocumentLifecycleActions {
  * - invoice:delete (existing, draft-only via service)
  */
 export function documentLifecycle(opts: DocumentLifecycleOptions): DocumentLifecycleActions {
-  const resourceSingular = opts.resource.toLowerCase()
+  const resourceSingular = opts.resource.toLowerCase();
 
-  const postInput = opts.validateBeforePost || opts.draftSchema
+  const postInput = opts.validateBeforePost || opts.draftSchema;
 
   return {
     post: action({
@@ -89,9 +89,9 @@ export function documentLifecycle(opts: DocumentLifecycleOptions): DocumentLifec
         'UNAUTHORIZED',
         'FORBIDDEN',
         'INVALID_STATE',
-        'BUSINESS_RULE_VIOLATION',
+        'BUSINESS_RULE_VIOLATION'
       ],
-      autonomy: 'suggest',
+      autonomy: 'suggest'
     }),
 
     cancel: action({
@@ -101,15 +101,15 @@ export function documentLifecycle(opts: DocumentLifecycleOptions): DocumentLifec
       description: `Cancel ${resourceSingular}. Cancelled documents are immutable and null out; corrections use reversals.`,
       inputSchema: z
         .object({
-          reason: z.string().optional().describe('Cancellation reason'),
+          reason: z.string().optional().describe('Cancellation reason')
         })
         .describe('Input for cancelling document'),
       outputSchema: opts.postedSchema,
       category: 'write',
       errorCodes: ['NOT_FOUND', 'UNAUTHORIZED', 'FORBIDDEN', 'INVALID_STATE'],
-      autonomy: 'assist',
-    }),
-  }
+      autonomy: 'assist'
+    })
+  };
 }
 
 /**
@@ -118,6 +118,6 @@ export function documentLifecycle(opts: DocumentLifecycleOptions): DocumentLifec
  */
 export const documentStatus = z
   .enum(['draft', 'posted', 'cancelled'])
-  .describe('Document status: draft (editable) → posted (immutable) → cancelled (reversals)')
+  .describe('Document status: draft (editable) → posted (immutable) → cancelled (reversals)');
 
-export type DocumentStatus = z.infer<typeof documentStatus>
+export type DocumentStatus = z.infer<typeof documentStatus>;

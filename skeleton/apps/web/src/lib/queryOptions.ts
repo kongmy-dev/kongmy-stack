@@ -5,8 +5,8 @@
  * Makes query state (caching, refetch, etc.) centralized and type-safe.
  */
 
-import { queryOptions } from '@tanstack/react-query'
-import { apiClient } from './api'
+import { queryOptions } from '@tanstack/react-query';
+import { apiClient } from './api.ts';
 
 /**
  * Query options for invoice list with pagination.
@@ -17,13 +17,13 @@ export const invoiceQueries = {
     queryOptions({
       queryKey: ['invoices', pagination.limit, pagination.offset],
       queryFn: async () => {
-        const response = await apiClient.invoices.list(pagination)
+        const response = await apiClient.invoices.list(pagination);
         if (!response.data) {
-          throw new Error('Invalid response: missing data')
+          throw new Error('Invalid response: missing data');
         }
-        return response
+        return response;
       },
-      staleTime: 1000 * 60 * 5, // 5 minutes
+      staleTime: 1000 * 60 * 5 // 5 minutes
     }),
 
   /**
@@ -34,13 +34,13 @@ export const invoiceQueries = {
     queryOptions({
       queryKey: ['invoices', id],
       queryFn: async () => {
-        const invoice = await apiClient.invoices.get(id)
-        return invoice
+        const invoice = await apiClient.invoices.get(id);
+        return invoice;
       },
       enabled: !!id,
-      staleTime: 1000 * 60 * 5,
-    }),
-}
+      staleTime: 1000 * 60 * 5
+    })
+};
 
 /**
  * Mutation helpers for invoice actions.
@@ -49,28 +49,22 @@ export const invoiceQueries = {
 export const invoiceMutations = {
   create: () => ({
     mutationFn: async (data: Record<string, unknown>) => {
-      return apiClient.invoices.create(data)
-    },
+      return apiClient.invoices.create(data);
+    }
   }),
 
   update: () => ({
-    mutationFn: async ({
-      id,
-      data,
-    }: {
-      id: string
-      data: Record<string, unknown>
-    }) => {
-      return apiClient.invoices.update(id, data)
-    },
+    mutationFn: async ({ id, data }: { id: string; data: Record<string, unknown> }) => {
+      return apiClient.invoices.update(id, data);
+    }
   }),
 
   delete: () => ({
     mutationFn: async (id: string) => {
-      return apiClient.invoices.delete(id)
-    },
-  }),
-}
+      return apiClient.invoices.delete(id);
+    }
+  })
+};
 
 /**
  * Session query options — fetch current user + permissions.
@@ -82,9 +76,9 @@ export const sessionQueries = {
     queryOptions({
       queryKey: ['auth', 'me'],
       queryFn: async () => {
-        const session = await apiClient.auth.me()
-        return session
+        const session = await apiClient.auth.me();
+        return session;
       },
-      staleTime: 1000 * 60 * 10, // 10 minutes
-    }),
-}
+      staleTime: 1000 * 60 * 10 // 10 minutes
+    })
+};

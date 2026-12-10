@@ -1,7 +1,7 @@
-import { Slot } from '@radix-ui/react-slot'
-import { cva, type VariantProps } from 'class-variance-authority'
-import { type ButtonHTMLAttributes, forwardRef, type ReactNode } from 'react'
-import { cn } from '@/lib/utils'
+import { Slot } from '@radix-ui/react-slot';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { type ButtonHTMLAttributes, forwardRef, type ReactNode } from 'react';
+import { cn } from '@/lib/utils.ts';
 
 const buttonVariants = cva(
   'inline-flex cursor-pointer select-none items-center justify-center gap-2 font-sans font-semibold no-underline outline-none transition-all focus-visible:ring-(--color-focus-ring) focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
@@ -26,7 +26,7 @@ const buttonVariants = cva(
         'destructive-outline':
           'rounded-btn border-[1.5px] border-error bg-transparent text-error hover:bg-error hover:text-primary-foreground focus-visible:ring-error-ring',
         'destructive-ghost':
-          'rounded-btn border-none bg-transparent text-error hover:bg-hover-overlay focus-visible:ring-error-ring',
+          'rounded-btn border-none bg-transparent text-error hover:bg-hover-overlay focus-visible:ring-error-ring'
       },
       size: {
         xs: 'gap-1.5 px-2.5 py-1 text-xs',
@@ -36,19 +36,19 @@ const buttonVariants = cva(
         xl: 'gap-2.5 px-10 py-5 text-xl',
         'icon-sm': 'p-1.5',
         icon: 'p-2.5',
-        'icon-lg': 'p-3.5',
+        'icon-lg': 'p-3.5'
       },
       /** Stretch to fill the parent's inline axis — handy for mobile-first stacked CTAs. */
       fullWidth: {
-        true: 'w-full',
-      },
+        true: 'w-full'
+      }
     },
     defaultVariants: {
       variant: 'primary',
-      size: 'default',
-    },
+      size: 'default'
+    }
   }
-)
+);
 
 /** Icon / spinner sizing that tracks the button size so glyphs never look mismatched. */
 const iconSizeBySize: Record<string, string> = {
@@ -59,8 +59,8 @@ const iconSizeBySize: Record<string, string> = {
   xl: 'text-[24px]',
   'icon-sm': 'text-[16px]',
   icon: 'text-[20px]',
-  'icon-lg': 'text-[24px]',
-}
+  'icon-lg': 'text-[24px]'
+};
 
 const spinnerSizeBySize: Record<string, string> = {
   xs: 'size-3',
@@ -70,21 +70,21 @@ const spinnerSizeBySize: Record<string, string> = {
   xl: 'size-5',
   'icon-sm': 'size-3.5',
   icon: 'size-4',
-  'icon-lg': 'size-5',
-}
+  'icon-lg': 'size-5'
+};
 
 export interface ButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   /** Render as child element (e.g. <a>, router Link) */
-  asChild?: boolean
+  asChild?: boolean;
   /** Material Symbols icon name */
-  icon?: string
+  icon?: string;
   /** Which side of the label the icon sits on */
-  iconPosition?: 'start' | 'end'
+  iconPosition?: 'start' | 'end';
   /** Show loading spinner and disable interaction (sets aria-busy) */
-  loading?: boolean
-  children?: ReactNode
+  loading?: boolean;
+  children?: ReactNode;
 }
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -104,7 +104,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref
   ) => {
-    const Comp = asChild ? Slot : 'button'
+    const Comp = asChild ? Slot : 'button';
     const iconEl =
       icon && !loading ? (
         <span
@@ -113,7 +113,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         >
           {icon}
         </span>
-      ) : null
+      ) : null;
 
     return (
       <Comp
@@ -142,9 +142,9 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           </>
         )}
       </Comp>
-    )
+    );
   }
-)
-Button.displayName = 'Button'
+);
+Button.displayName = 'Button';
 
-export { Button, buttonVariants }
+export { Button, buttonVariants };

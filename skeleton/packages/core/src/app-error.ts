@@ -14,11 +14,11 @@
  * For other error types, details is optional and free-form (e.g. conflict explanation).
  */
 export interface ValidationDetails {
-  [fieldName: string]: string[]
+  [fieldName: string]: string[];
 }
 
 export interface ErrorDetails {
-  [key: string]: unknown
+  [key: string]: unknown;
 }
 
 /**
@@ -26,10 +26,10 @@ export interface ErrorDetails {
  * Distinguishable by instanceof and by httpStatus for mapping.
  */
 export class AppError extends Error {
-  readonly code: string
-  readonly message: string
-  readonly details: ValidationDetails | ErrorDetails | undefined
-  readonly httpStatus: number
+  readonly code: string;
+  readonly message: string;
+  readonly details: ValidationDetails | ErrorDetails | undefined;
+  readonly httpStatus: number;
 
   constructor(
     code: string,
@@ -37,14 +37,14 @@ export class AppError extends Error {
     httpStatus: number,
     details?: ValidationDetails | ErrorDetails
   ) {
-    super(message)
-    this.name = 'AppError'
-    this.code = code
-    this.message = message
-    this.httpStatus = httpStatus
-    this.details = details
+    super(message);
+    this.name = 'AppError';
+    this.code = code;
+    this.message = message;
+    this.httpStatus = httpStatus;
+    this.details = details;
     if (Error.captureStackTrace) {
-      Error.captureStackTrace(this, this.constructor)
+      Error.captureStackTrace(this, this.constructor);
     }
   }
 }
@@ -54,12 +54,12 @@ export class AppError extends Error {
  * details = { [fieldName]: [errors...] } per ADR-0004.
  */
 export class ValidationError extends AppError {
-  readonly details: ValidationDetails
+  readonly details: ValidationDetails;
 
   constructor(message: string, details: ValidationDetails) {
-    super('VALIDATION_ERROR', message, 422, details)
-    this.name = 'ValidationError'
-    this.details = details
+    super('VALIDATION_ERROR', message, 422, details);
+    this.name = 'ValidationError';
+    this.details = details;
   }
 }
 
@@ -68,8 +68,8 @@ export class ValidationError extends AppError {
  */
 export class UnauthorizedError extends AppError {
   constructor(message = 'Authentication required', details?: ErrorDetails) {
-    super('UNAUTHORIZED', message, 401, details)
-    this.name = 'UnauthorizedError'
+    super('UNAUTHORIZED', message, 401, details);
+    this.name = 'UnauthorizedError';
   }
 }
 
@@ -79,8 +79,8 @@ export class UnauthorizedError extends AppError {
  */
 export class ForbiddenError extends AppError {
   constructor(message = 'Permission denied', details?: ErrorDetails) {
-    super('FORBIDDEN', message, 403, details)
-    this.name = 'ForbiddenError'
+    super('FORBIDDEN', message, 403, details);
+    this.name = 'ForbiddenError';
   }
 }
 
@@ -89,8 +89,8 @@ export class ForbiddenError extends AppError {
  */
 export class NotFoundError extends AppError {
   constructor(message = 'Resource not found', details?: ErrorDetails) {
-    super('NOT_FOUND', message, 404, details)
-    this.name = 'NotFoundError'
+    super('NOT_FOUND', message, 404, details);
+    this.name = 'NotFoundError';
   }
 }
 
@@ -100,8 +100,8 @@ export class NotFoundError extends AppError {
  */
 export class ConflictError extends AppError {
   constructor(message = 'Conflict', details?: ErrorDetails) {
-    super('CONFLICT', message, 409, details)
-    this.name = 'ConflictError'
+    super('CONFLICT', message, 409, details);
+    this.name = 'ConflictError';
   }
 }
 
@@ -111,8 +111,8 @@ export class ConflictError extends AppError {
  */
 export class InternalError extends AppError {
   constructor(message = 'Internal server error', details?: ErrorDetails) {
-    super('INTERNAL_ERROR', message, 500, details)
-    this.name = 'InternalError'
+    super('INTERNAL_ERROR', message, 500, details);
+    this.name = 'InternalError';
   }
 }
 
@@ -121,7 +121,7 @@ export class InternalError extends AppError {
  * Useful in catch blocks to distinguish app errors from platform errors.
  */
 export function isAppError(err: unknown): err is AppError {
-  return err instanceof AppError
+  return err instanceof AppError;
 }
 
 /**
@@ -133,7 +133,7 @@ export function isAppError(err: unknown): err is AppError {
  *   - 500: code only (message sanitized)
  */
 export function httpStatusFromError(err: AppError): number {
-  return err.httpStatus
+  return err.httpStatus;
 }
 
 /**
@@ -142,8 +142,8 @@ export function httpStatusFromError(err: AppError): number {
  */
 export interface ErrorEnvelope {
   error: {
-    code: string
-    message: string
-    details?: ValidationDetails | ErrorDetails
-  }
+    code: string;
+    message: string;
+    details?: ValidationDetails | ErrorDetails;
+  };
 }

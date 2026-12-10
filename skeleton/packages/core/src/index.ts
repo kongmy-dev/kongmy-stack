@@ -10,15 +10,15 @@
 
 export {
   AppError,
-  ValidationError,
-  UnauthorizedError,
-  ForbiddenError,
-  NotFoundError,
   ConflictError,
-  InternalError,
-  isAppError,
-  httpStatusFromError,
-  type ValidationDetails,
   type ErrorDetails,
   type ErrorEnvelope,
-} from './app-error'
+  ForbiddenError,
+  httpStatusFromError,
+  InternalError,
+  isAppError,
+  NotFoundError,
+  UnauthorizedError,
+  type ValidationDetails,
+  ValidationError
+} from './app-error.ts';

@@ -1,5 +1,5 @@
-import { z } from 'zod'
-import { Money } from './money'
+import { z } from 'zod';
+import { Money } from './money.ts';
 
 /**
  * ADR-0009: Zod codec for Money VO
@@ -21,9 +21,9 @@ import { Money } from './money'
 
 export const currencyCode = z
   .enum(['MYR', 'USD', 'SGD', 'THB', 'IDR'])
-  .describe('ISO 4217 currency code (MYR-first)')
+  .describe('ISO 4217 currency code (MYR-first)');
 
-export type CurrencyCode = z.infer<typeof currencyCode>
+export type CurrencyCode = z.infer<typeof currencyCode>;
 
 // ============================================================================
 // Wire format: Money as {amount: int, currency}
@@ -32,11 +32,11 @@ export type CurrencyCode = z.infer<typeof currencyCode>
 export const moneyWire = z
   .object({
     amount: z.number().int().describe('Amount in minor units (cents for USD, sen for MYR, etc.)'),
-    currency: currencyCode.describe('ISO 4217 currency code'),
+    currency: currencyCode.describe('ISO 4217 currency code')
   })
-  .describe('Money wire format: integer minor units + currency code')
+  .describe('Money wire format: integer minor units + currency code');
 
-export type MoneyWire = z.infer<typeof moneyWire>
+export type MoneyWire = z.infer<typeof moneyWire>;
 
 // ============================================================================
 // VO codec: wire ↔ Money
@@ -46,9 +46,9 @@ export type MoneyWire = z.infer<typeof moneyWire>
  * Zod schema that transforms wire format to Money VO.
  * Use this in API routes and services to parse incoming money values.
  */
-export const money = moneyWire.transform(wire => Money.ofMinor(wire.amount, wire.currency))
+export const money = moneyWire.transform((wire) => Money.ofMinor(wire.amount, wire.currency));
 
-export type MoneyInput = z.infer<typeof money>
+export type MoneyInput = z.infer<typeof money>;
 
 /**
  * Encode Money VO to wire format (for responses, serialization).
@@ -57,8 +57,8 @@ export type MoneyInput = z.infer<typeof money>
 export function encodeMoneyToWire(m: Money): MoneyWire {
   return {
     amount: m.minor,
-    currency: m.currency as CurrencyCode,
-  }
+    currency: m.currency as CurrencyCode
+  };
 }
 
 /**
@@ -72,8 +72,8 @@ export const moneyResponse = z.union([
   // Accept Money VO directly (via type guard)
   z.custom<Money>((val): val is Money => val instanceof Money),
   // Or transform from wire format
-  moneyWire.transform(wire => Money.ofMinor(wire.amount, wire.currency)),
-])
+  moneyWire.transform((wire) => Money.ofMinor(wire.amount, wire.currency))
+]);
 
 // ============================================================================
 // Backwards-compatible: raw integer money scalar (contract-only usage)
@@ -87,9 +87,9 @@ export const moneyResponse = z.union([
 export const moneyScalar = z
   .number()
   .int()
-  .describe('Amount in minor units (cents for USD, sen for MYR, etc.)')
+  .describe('Amount in minor units (cents for USD, sen for MYR, etc.)');
 
-export type MoneyScalar = z.infer<typeof moneyScalar>
+export type MoneyScalar = z.infer<typeof moneyScalar>;
 
 // ============================================================================
 // Exchange Rate (mirrors contract scalar)
@@ -101,8 +101,8 @@ export const exchangeRate = z
     to: currencyCode.describe('Target currency'),
     rate: z.number().positive().describe('Exchange rate (e.g., 1 MYR = X USD)'),
     asOf: z.string().datetime().describe('Rate effective date (ISO 8601 UTC)'),
-    source: z.enum(['bank', 'market', 'manual']).describe('Rate source/authority'),
+    source: z.enum(['bank', 'market', 'manual']).describe('Rate source/authority')
   })
-  .describe('Exchange rate record with source and effective date')
+  .describe('Exchange rate record with source and effective date');
 
-export type ExchangeRate = z.infer<typeof exchangeRate>
+export type ExchangeRate = z.infer<typeof exchangeRate>;

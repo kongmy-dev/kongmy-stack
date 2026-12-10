@@ -7,58 +7,58 @@
  * - Updates existing record instead of creating
  */
 
-import { useNavigate } from '@tanstack/react-router'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useSuspenseQuery, useQueryClient } from '@tanstack/react-query'
-import { invoiceUpdateInput, type InvoiceUpdateInput } from '@kongmy-stack/contract'
-import type { z } from 'zod'
-import { parseApiError } from '../../lib/errorMapper'
-import { invoiceQueries, invoiceMutations } from '../../lib/queryOptions'
-import { useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod';
+import { type InvoiceUpdateInput, invoiceUpdateInput } from '@kongmy-stack/contract';
+import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
+import { parseApiError } from '../../lib/errorMapper.ts';
+import { invoiceMutations, invoiceQueries } from '../../lib/queryOptions.ts';
 
 // zodResolver v5 types the form by the schema INPUT (unbranded); onSubmit receives the parsed OUTPUT
-type InvoiceUpdateFormInput = z.input<typeof invoiceUpdateInput>
+type InvoiceUpdateFormInput = z.input<typeof invoiceUpdateInput>;
 
+import { Button } from '@/components/ui/button.tsx';
+import { Input } from '@/components/ui/input.tsx';
+import { Label } from '@/components/ui/label.tsx';
 // Placeholder messages - will be replaced by Paraglide at build time
-import * as m from '../../paraglide/messages.js'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import * as m from '../../paraglide/messages.js';
 
 // Extract the ID from the window location
 function getInvoiceIdFromUrl(): string {
-  const match = window.location.pathname.match(/\/invoices\/([^/]+)\/edit/)
-  return match ? match[1] : ''
+  const match = window.location.pathname.match(/\/invoices\/([^/]+)\/edit/);
+  return match ? match[1] : '';
 }
 
 export default function EditInvoicePage() {
-  const invoiceId = getInvoiceIdFromUrl()
+  const invoiceId = getInvoiceIdFromUrl();
   if (!invoiceId) {
-    throw new Error('Invoice ID not found in URL')
+    throw new Error('Invoice ID not found in URL');
   }
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Query: Fetch the invoice (seam 2)
   // apiClient.invoices.get is typed Record<string, unknown> — seam 1 does not yet feed the
   // generated response types through to the client, so the fields this form reads are named
   // once here rather than cast away five times at the point of use.
-  const { data } = useSuspenseQuery(invoiceQueries.detail(invoiceId))
+  const { data } = useSuspenseQuery(invoiceQueries.detail(invoiceId));
   const invoice = data as Partial<{
-    customerName: string
-    customerEmail: string
-    issuedDate: string
-    dueDate: string
-    notes: string
-  }>
+    customerName: string;
+    customerEmail: string;
+    issuedDate: string;
+    dueDate: string;
+    notes: string;
+  }>;
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-    setError,
+    setError
   } = useForm<InvoiceUpdateFormInput, unknown, InvoiceUpdateInput>({
     resolver: zodResolver(invoiceUpdateInput),
     defaultValues: {
@@ -66,46 +66,46 @@ export default function EditInvoicePage() {
       customerEmail: invoice.customerEmail || '',
       issuedDate: invoice.issuedDate || '',
       dueDate: invoice.dueDate || '',
-      notes: invoice.notes || '',
-    },
-  })
+      notes: invoice.notes || ''
+    }
+  });
 
   // Mutation: Update invoice
   const updateMutation = useMutation({
     ...invoiceMutations.update(),
     onSuccess: async () => {
-      setToastMessage(m.invoices_update_success())
+      setToastMessage(m.invoices_update_success());
       // Invalidate detail and list
       await queryClient.invalidateQueries({
-        queryKey: ['invoices', invoiceId],
-      })
+        queryKey: ['invoices', invoiceId]
+      });
       await queryClient.invalidateQueries({
-        queryKey: ['invoices'],
-      })
+        queryKey: ['invoices']
+      });
       // Navigate back after delay
       setTimeout(() => {
-        navigate({ to: '/invoices/' })
-      }, 1000)
+        navigate({ to: '/invoices/' });
+      }, 1000);
     },
-    onError: err => {
-      const { toastMessage: msg, formErrors } = parseApiError(err)
+    onError: (err) => {
+      const { toastMessage: msg, formErrors } = parseApiError(err);
       if (msg) {
-        setToastMessage(msg)
+        setToastMessage(msg);
       }
       if (formErrors) {
         for (const [field, message] of Object.entries(formErrors)) {
           setError(field as keyof InvoiceUpdateFormInput, {
             type: 'server',
-            message,
-          })
+            message
+          });
         }
       }
-    },
-  })
+    }
+  });
 
   const onSubmit = async (data: InvoiceUpdateInput) => {
-    updateMutation.mutate({ id: invoiceId, data })
-  }
+    updateMutation.mutate({ id: invoiceId, data });
+  };
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -215,5 +215,5 @@ export default function EditInvoicePage() {
         </div>
       </form>
     </div>
-  )
+  );
 }

@@ -11,45 +11,42 @@
  */
 
 // Adapters
-export { createInMemoryAdapter } from './adapters/in-memory'
-export { createPGliteAdapter, createPGliteAdapterWithFile } from './adapters/pglite'
+export { createInMemoryAdapter } from './adapters/in-memory.ts';
+export { createPGliteAdapter, createPGliteAdapterWithFile } from './adapters/pglite.ts';
 export {
-  createPostgresAdapter,
   closePostgresAdapter,
-  type DbInstance,
-} from './adapters/postgres'
-
-// Schema
-export {
-  organizations,
-  branches,
-  users,
-  roles,
-  memberships,
-  auditLog,
-  documentSequences,
-  invoices,
-} from './schema'
-
+  createPostgresAdapter,
+  type DbInstance
+} from './adapters/postgres.ts';
 // Helpers
 export {
-  generateId,
   allocateSequenceNumber,
-  getCurrentSequenceValue,
   formatDocumentNumber,
+  generateId,
+  getCurrentSequenceValue,
   getCurrentTimestamp,
   getRawExecutor,
-  type RawExecutor,
-} from './helpers'
-
+  type RawExecutor
+} from './helpers.ts';
 // Repos
-export { invoiceRepo, type Invoice, type InvoiceInput } from './repos'
+export { type Invoice, type InvoiceInput, invoiceRepo } from './repos.ts';
+// Schema
+export {
+  auditLog,
+  branches,
+  documentSequences,
+  invoices,
+  memberships,
+  organizations,
+  roles,
+  users
+} from './schema.ts';
 
 // Scope
 export {
-  ScopeViolationError,
-  withScope,
   assertEntityInScope,
-  type TenantScope,
   type ScopedRepo,
-} from './with-scope'
+  ScopeViolationError,
+  type TenantScope,
+  withScope
+} from './with-scope.ts';

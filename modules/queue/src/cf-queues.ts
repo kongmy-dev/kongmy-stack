@@ -14,14 +14,7 @@
  * @see https://developers.cloudflare.com/queues/
  */
 
-import type {
-  Queue,
-  JobPayload,
-  JobHandler,
-  EnqueueOptions,
-  WorkOptions,
-  ScheduleOptions,
-} from './queue.js'
+import type { Queue } from './queue.ts';
 
 /**
  * Placeholder: CF Queues not yet implemented
@@ -34,7 +27,7 @@ export async function cfQueuesQueue(
     'NotImplemented: CF Queues lane ships on first Workers deployment. ' +
       'For now, use pgbossQueue (PG or PGlite) for server and embedded. ' +
       'See docs/adr/0012-queue-pglite-lane.md for roadmap.'
-  )
+  );
 }
 
 /**
@@ -44,4 +37,4 @@ export const cfQueuesNotImplementedError = new Error(
   'CF Queues (Workers) lane not yet implemented. ' +
     'This is a deferred lane per ADR-0012 (Wave 2+ after first deployment). ' +
     'Use pgbossQueue for development and production on server/embedded.'
-)
+);

@@ -21,50 +21,50 @@
  * Job payload type — caller supplies generic T for type-safe routing
  * Extends to any serializable value: object, array, string, number, boolean
  */
-export type JobPayload = Record<string, unknown>
+export type JobPayload = Record<string, unknown>;
 
 /**
  * Job metadata visible to worker handler
  */
 export interface Job<T extends JobPayload = JobPayload> {
   /** Unique job ID (ULID or similar) */
-  id: string
+  id: string;
   /** Queue name */
-  name: string
+  name: string;
   /** Job payload */
-  data: T
+  data: T;
   /** Attempt number (1-based: 1 = initial, 2+ = retries) */
-  attempt_number: number
+  attempt_number: number;
   /** Total retry limit specified at enqueue time */
-  retry_limit: number
+  retry_limit: number;
   /** When job was first enqueued (ISO-8601 UTC) */
-  created_on: string
+  created_on: string;
   /** When job started this attempt (ISO-8601 UTC) */
-  started_on: string | null
+  started_on: string | null;
   /** State of job: created | active | completed | failed | cancelled | retry | expired */
-  state: 'created' | 'active' | 'completed' | 'failed' | 'cancelled' | 'retry' | 'expired'
+  state: 'created' | 'active' | 'completed' | 'failed' | 'cancelled' | 'retry' | 'expired';
 }
 
 /**
  * Handler function: worker receives Job and may throw (triggering retry)
  * Return value is ignored; worker must explicitly handle idempotency
  */
-export type JobHandler<T extends JobPayload = JobPayload> = (job: Job<T>) => Promise<void>
+export type JobHandler<T extends JobPayload = JobPayload> = (job: Job<T>) => Promise<void>;
 
 /**
  * Options at enqueue time
  */
 export interface EnqueueOptions {
   /** Max retry count (default: 0 = no retries, only one attempt) */
-  retryLimit?: number
+  retryLimit?: number;
   /** Whole seconds between retries */
-  retryDelaySeconds?: number
+  retryDelaySeconds?: number;
   /** Whole seconds to wait before the first attempt (default: immediate) */
-  startAfterSeconds?: number
+  startAfterSeconds?: number;
   /** ISO-8601 UTC time of the first attempt; wins over startAfterSeconds */
-  startAt?: string
+  startAt?: string;
   /** Priority level (higher = sooner; default: 0; range varies by impl) */
-  priority?: number
+  priority?: number;
 }
 
 /**
@@ -79,14 +79,14 @@ export interface WorkOptions {
    * latency against battery/CPU on embedded PGlite; 1000-5000 is typical for server PG.
    * Not applicable to CF Queues (push-driven).
    */
-  pollIntervalMs?: number
+  pollIntervalMs?: number;
   /**
    * Number of workers to run for this queue, each polling and processing jobs independently
    * (default 1). This is real parallelism within one node: a value of 3 means up to 3 handler
    * invocations in flight at once, so handlers must tolerate running concurrently with themselves.
    * Not a cross-node limit — n nodes at concurrency 3 give up to 3n in flight.
    */
-  concurrency?: number
+  concurrency?: number;
 }
 
 /**
@@ -94,18 +94,18 @@ export interface WorkOptions {
  */
 export interface ScheduleOptions {
   /** Cron expression (e.g., "0 9 * * *" for daily at 9 AM UTC) */
-  cron: string
+  cron: string;
   /** Timezone for cron evaluation (default: UTC) */
-  timezone?: string
+  timezone?: string;
 }
 
 /**
  * Job filter for queries (future use, not in Wave 2)
  */
 export interface JobQuery {
-  state?: Job['state'][]
-  limit?: number
-  offset?: number
+  state?: Job['state'][];
+  limit?: number;
+  offset?: number;
 }
 
 /**
@@ -126,7 +126,7 @@ export interface Queue {
     name: string,
     payload: T,
     options?: EnqueueOptions
-  ): Promise<string>
+  ): Promise<string>;
 
   /**
    * Register a worker: runs handler for every job on this queue
@@ -145,7 +145,7 @@ export interface Queue {
     name: string,
     handler: JobHandler<T>,
     options?: WorkOptions
-  ): Promise<string>
+  ): Promise<string>;
 
   /**
    * Unsubscribe a worker (stop processing a queue)
@@ -153,7 +153,7 @@ export interface Queue {
    *
    * Usage: await queue.unsubscribe("send-email");
    */
-  unsubscribe(name: string): Promise<void>
+  unsubscribe(name: string): Promise<void>;
 
   /**
    * Schedule a recurring job: runs periodically per cron schedule
@@ -168,14 +168,14 @@ export interface Queue {
     name: string,
     payload: T,
     options: ScheduleOptions
-  ): Promise<string>
+  ): Promise<string>;
 
   /**
    * Cancel a scheduled job
    *
    * Usage: await queue.cancelSchedule(scheduleId);
    */
-  cancelSchedule(scheduleId: string): Promise<void>
+  cancelSchedule(scheduleId: string): Promise<void>;
 
   /**
    * Graceful shutdown: unsubscribe all workers, wait for in-flight jobs,
@@ -185,7 +185,7 @@ export interface Queue {
    *
    * Usage: await queue.stop();
    */
-  stop(): Promise<void>
+  stop(): Promise<void>;
 }
 
 /**
@@ -204,9 +204,9 @@ export function dispatch<T extends { readonly name: string; readonly data: JobPa
   job: Job<T['data']>,
   handlers: Record<string, JobHandler<JobPayload>>
 ): Promise<void> {
-  const handler = handlers[job.name]
+  const handler = handlers[job.name];
   if (!handler) {
-    throw new Error(`No handler registered for queue name: ${job.name}`)
+    throw new Error(`No handler registered for queue name: ${job.name}`);
   }
-  return handler(job)
+  return handler(job);
 }

@@ -1,6 +1,5 @@
-import { z } from 'zod'
-import type { ToolDefinition, ToolResult } from './tool.js'
-import type { RegistryConfig, ExecuteRequest } from './registry.js'
+import type { ExecuteRequest, RegistryConfig } from './registry.ts';
+import type { ToolDefinition, ToolResult } from './tool.ts';
 
 /**
  * JSON-RPC 2.0 MCP transport handler (fetch-handler factory).
@@ -12,14 +11,14 @@ import type { RegistryConfig, ExecuteRequest } from './registry.js'
  */
 
 interface JsonRpcRequest {
-  jsonrpc: '2.0'
-  id?: string | number | null
-  method: string
-  params?: Record<string, unknown>
+  jsonrpc: '2.0';
+  id?: string | number | null;
+  method: string;
+  params?: Record<string, unknown>;
 }
 
-const SERVER_INFO = { name: 'agentic-mcp', version: '0.1.0' }
-const PROTOCOL_VERSION = '2024-11-05'
+const SERVER_INFO = { name: 'agentic-mcp', version: '0.1.0' };
+const PROTOCOL_VERSION = '2024-11-05';
 
 /**
  * Create an MCP HTTP handler.
@@ -37,45 +36,45 @@ export function createMcpHandler(
     req: ExecuteRequest
   ) => Promise<ToolResult & { data?: unknown }>,
   getCtx: (req: Request) => Promise<{
-    config: RegistryConfig
-    tools: ToolDefinition[]
-    autonomy?: 'suggest' | 'assist' | 'auto'
+    config: RegistryConfig;
+    tools: ToolDefinition[];
+    autonomy?: 'suggest' | 'assist' | 'auto';
   }>
 ): (req: Request) => Promise<Response> {
   return async (httpReq: Request): Promise<Response> => {
     try {
-      const contentType = httpReq.headers.get('content-type') || ''
+      const contentType = httpReq.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {
-        return jsonRpcError(null, -32700, 'Parse error: expected JSON')
+        return jsonRpcError(null, -32700, 'Parse error: expected JSON');
       }
 
       // Untrusted wire input: `unknown` until the checks below have run. Typing it
       // JsonRpcRequest up front would assert the very shape this block is here to verify.
-      let parsed: unknown
+      let parsed: unknown;
       try {
-        parsed = await httpReq.json()
+        parsed = await httpReq.json();
       } catch {
-        return jsonRpcError(null, -32700, 'Parse error: invalid JSON')
+        return jsonRpcError(null, -32700, 'Parse error: invalid JSON');
       }
 
-      const candidate = (parsed ?? {}) as Partial<JsonRpcRequest>
+      const candidate = (parsed ?? {}) as Partial<JsonRpcRequest>;
 
       // Validate JSON-RPC 2.0 structure
       if (candidate.jsonrpc !== '2.0') {
-        return jsonRpcError(candidate.id ?? null, -32600, 'Invalid Request: jsonrpc must be "2.0"')
+        return jsonRpcError(candidate.id ?? null, -32600, 'Invalid Request: jsonrpc must be "2.0"');
       }
       if (!candidate.method || typeof candidate.method !== 'string') {
         return jsonRpcError(
           candidate.id ?? null,
           -32600,
           'Invalid Request: method required and must be string'
-        )
+        );
       }
 
-      const jsonRpcReq: JsonRpcRequest = candidate as JsonRpcRequest
+      const jsonRpcReq: JsonRpcRequest = candidate as JsonRpcRequest;
 
-      const { config, tools: contextTools, autonomy } = await getCtx(httpReq)
-      const effectiveAutonomy = autonomy ?? 'suggest' // Default to safest level
+      const { config, tools: contextTools, autonomy } = await getCtx(httpReq);
+      const effectiveAutonomy = autonomy ?? 'suggest'; // Default to safest level
 
       // Dispatch JSON-RPC methods
       switch (jsonRpcReq.method) {
@@ -83,52 +82,52 @@ export function createMcpHandler(
           return jsonRpcOk(jsonRpcReq.id ?? null, {
             protocolVersion: PROTOCOL_VERSION,
             serverInfo: SERVER_INFO,
-            capabilities: { tools: { listChanged: false } },
-          })
+            capabilities: { tools: { listChanged: false } }
+          });
         }
 
         case 'notifications/initialized': {
           // Notification: no response
-          return jsonRpcNotification()
+          return jsonRpcNotification();
         }
 
         case 'tools/list': {
           // Filter tools: only include those the caller can execute (authz.can).
-          const accessibleTools = contextTools.filter(tool => config.authz.can(tool.permission))
+          const accessibleTools = contextTools.filter((tool) => config.authz.can(tool.permission));
 
           // Derive JSON Schema from zod (v4 supports z.toJSONSchema()).
-          const toolsResponse = accessibleTools.map(tool => {
+          const toolsResponse = accessibleTools.map((tool) => {
             // Use zod v4's toJSONSchema() to derive schema from zod definition. It is not on
             // zod's public type surface, so name the one method rather than erase the schema.
             const jsonSchema = (
               tool.inputSchema as { toJSONSchema?: () => unknown }
-            ).toJSONSchema?.()
+            ).toJSONSchema?.();
 
             return {
               name: tool.name,
               description: tool.description,
-              inputSchema: jsonSchema || { type: 'object', properties: {} },
-            }
-          })
+              inputSchema: jsonSchema || { type: 'object', properties: {} }
+            };
+          });
 
-          return jsonRpcOk(jsonRpcReq.id ?? null, { tools: toolsResponse })
+          return jsonRpcOk(jsonRpcReq.id ?? null, { tools: toolsResponse });
         }
 
         case 'tools/call': {
-          const toolName = String(jsonRpcReq.params?.name ?? '')
-          const args = (jsonRpcReq.params?.arguments as Record<string, unknown>) ?? {}
+          const toolName = String(jsonRpcReq.params?.name ?? '');
+          const args = (jsonRpcReq.params?.arguments as Record<string, unknown>) ?? {};
 
           if (!toolName) {
             return jsonRpcError(
               jsonRpcReq.id ?? null,
               -32602,
               'Invalid params: name (tool name) required'
-            )
+            );
           }
 
-          const tool = contextTools.find(t => t.name === toolName)
+          const tool = contextTools.find((t) => t.name === toolName);
           if (!tool) {
-            return jsonRpcError(jsonRpcReq.id ?? null, -32602, `Unknown tool: ${toolName}`)
+            return jsonRpcError(jsonRpcReq.id ?? null, -32602, `Unknown tool: ${toolName}`);
           }
 
           // Delegate to registry.execute (same audited door as REST). Authorization is checked there,
@@ -136,15 +135,15 @@ export function createMcpHandler(
           const result = await execute(config, {
             toolName,
             input: args,
-            autonomy: effectiveAutonomy,
-          })
+            autonomy: effectiveAutonomy
+          });
 
           // MCP response format: content (text summary) + structuredContent (data) + isError.
           return jsonRpcOk(jsonRpcReq.id ?? null, {
             content: [{ type: 'text', text: result.summary }],
             structuredContent: result.data ?? null,
-            isError: !result.ok,
-          })
+            isError: !result.ok
+          });
         }
 
         default: {
@@ -152,14 +151,14 @@ export function createMcpHandler(
             jsonRpcReq.id ?? null,
             -32601,
             `Method not found: ${jsonRpcReq.method}`
-          )
+          );
         }
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
-      return jsonRpcError(null, -32603, `Internal error: ${msg}`)
+      const msg = e instanceof Error ? e.message : String(e);
+      return jsonRpcError(null, -32603, `Internal error: ${msg}`);
     }
-  }
+  };
 }
 
 function jsonRpcOk(id: string | number | null, result: unknown): Response {
@@ -167,13 +166,13 @@ function jsonRpcOk(id: string | number | null, result: unknown): Response {
     JSON.stringify({
       jsonrpc: '2.0',
       id,
-      result,
+      result
     }),
     {
       status: 200,
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json' }
     }
-  )
+  );
 }
 
 function jsonRpcError(id: string | number | null, code: number, message: string): Response {
@@ -181,16 +180,16 @@ function jsonRpcError(id: string | number | null, code: number, message: string)
     JSON.stringify({
       jsonrpc: '2.0',
       id,
-      error: { code, message },
+      error: { code, message }
     }),
     {
       status: 200,
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json' }
     }
-  )
+  );
 }
 
 function jsonRpcNotification(): Response {
   // Notification: no response (HTTP 204 or empty response).
-  return new Response(null, { status: 204 })
+  return new Response(null, { status: 204 });
 }

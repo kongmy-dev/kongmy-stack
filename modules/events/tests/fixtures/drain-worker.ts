@@ -8,52 +8,52 @@
  * sleeping for the 30s default — a killed drainer never releases its own lease.
  */
 
-import { PGlite } from '@electric-sql/pglite'
-import { drainOutbox, type RawExecutor } from '../../src/outbox'
-import { pgOutboxStore } from '../../src/stores'
-import fs from 'node:fs/promises'
+import fs from 'node:fs/promises';
+import { PGlite } from '@electric-sql/pglite';
+import { drainOutbox, type RawExecutor } from '../../src/outbox.ts';
+import { pgOutboxStore } from '../../src/stores.ts';
 
-const dbPath = process.argv[2]
-const deliveryLogFile = process.argv[3]
-const maxEventCount = Number.parseInt(process.argv[4], 10)
-const leaseMs = process.argv[5] ? Number.parseInt(process.argv[5], 10) : undefined
+const dbPath = process.argv[2];
+const deliveryLogFile = process.argv[3];
+const maxEventCount = Number.parseInt(process.argv[4], 10);
+const leaseMs = process.argv[5] ? Number.parseInt(process.argv[5], 10) : undefined;
 
 function createExecutor(db: PGlite): RawExecutor {
   return {
     query: async (sql: string, params: unknown[]) => {
-      const rawResult = await db.query(sql, params as string[])
-      return { rows: rawResult.rows as Record<string, unknown>[] }
-    },
-  }
+      const rawResult = await db.query(sql, params as string[]);
+      return { rows: rawResult.rows as Record<string, unknown>[] };
+    }
+  };
 }
 
-const db = new PGlite(dbPath)
+const db = new PGlite(dbPath);
 
-let eventCount = 0
+let eventCount = 0;
 const publish = async (e: any) => {
-  eventCount++
+  eventCount++;
   // Append event ID to delivery log (simulating a consumer)
-  const line = `${e.id}\n`
-  await fs.appendFile(deliveryLogFile, line, { flag: 'a' })
+  const line = `${e.id}\n`;
+  await fs.appendFile(deliveryLogFile, line, { flag: 'a' });
   // Sleep briefly to give SIGKILL time to hit mid-drain
-  await new Promise(r => setTimeout(r, 50))
+  await new Promise((r) => setTimeout(r, 50));
   // If we've hit maxEventCount, simulate the crash by not returning
   // (in real scenario, SIGKILL will hit regardless)
   if (eventCount >= maxEventCount) {
     // Force a long pause — the test will SIGKILL us during this
-    await new Promise(() => {}) // Never resolves
+    await new Promise(() => {}); // Never resolves
   }
-}
+};
 
 drainOutbox(pgOutboxStore(createExecutor(db), 'org-crash-test', 'br-crash-test'), publish, {
-  leaseMs,
+  leaseMs
 })
   .then(() => {
-    db.close()
-    process.exit(0)
+    db.close();
+    process.exit(0);
   })
-  .catch(err => {
-    console.error('Drain error:', err)
-    db.close()
-    process.exit(1)
-  })
+  .catch((err) => {
+    console.error('Drain error:', err);
+    db.close();
+    process.exit(1);
+  });

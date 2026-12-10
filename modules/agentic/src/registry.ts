@@ -1,5 +1,5 @@
-import { z } from 'zod'
-import type { ToolDefinition, ToolExecutionContext, ToolResult, AuditEntry } from './tool.js'
+import { z } from 'zod';
+import type { AuditEntry, ToolDefinition, ToolExecutionContext, ToolResult } from './tool.ts';
 
 /**
  * Registry: single audited command door (ADR-0008, ADR-0010).
@@ -11,17 +11,17 @@ import type { ToolDefinition, ToolExecutionContext, ToolResult, AuditEntry } fro
  * autonomy level, outcome, error codes. Errors map to structured {code, message} not thrown.
  */
 export interface RegistryConfig {
-  authz: { assert(permission: string): void; can(permission: string): boolean }
-  auditWrite: (entry: AuditEntry) => Promise<void>
+  authz: { assert(permission: string): void; can(permission: string): boolean };
+  auditWrite: (entry: AuditEntry) => Promise<void>;
   logger?:
     | { info(msg: string, data?: unknown): void; error(msg: string, err?: unknown): void }
-    | undefined
+    | undefined;
 }
 
 export interface ExecuteRequest<Input = unknown> {
-  toolName: string
-  input: Input
-  autonomy: 'suggest' | 'assist' | 'auto'
+  toolName: string;
+  input: Input;
+  autonomy: 'suggest' | 'assist' | 'auto';
 }
 
 /**
@@ -29,9 +29,9 @@ export interface ExecuteRequest<Input = unknown> {
  * Stores tools by name for dispatch in execute().
  */
 export function createRegistry(tools: ToolDefinition[]) {
-  const toolsByName = new Map<string, ToolDefinition>()
+  const toolsByName = new Map<string, ToolDefinition>();
   for (const tool of tools) {
-    toolsByName.set(tool.name, tool)
+    toolsByName.set(tool.name, tool);
   }
 
   /**
@@ -42,8 +42,8 @@ export function createRegistry(tools: ToolDefinition[]) {
     config: RegistryConfig,
     req: ExecuteRequest
   ): Promise<ToolResult & { data?: Out }> {
-    const tool = toolsByName.get(req.toolName)
-    const timestamp = new Date().toISOString()
+    const tool = toolsByName.get(req.toolName);
+    const timestamp = new Date().toISOString();
 
     // Tool not found
     if (!tool) {
@@ -54,36 +54,36 @@ export function createRegistry(tools: ToolDefinition[]) {
         outcome: 'error',
         errorCode: 'TOOL_NOT_FOUND',
         errorMessage: `Unknown tool: ${req.toolName}`,
-        timestamp,
-      }
-      await config.auditWrite(auditEntry)
+        timestamp
+      };
+      await config.auditWrite(auditEntry);
       return {
         ok: false,
         summary: `Tool not found: ${req.toolName}`,
-        error: { code: 'TOOL_NOT_FOUND', message: `Unknown tool: ${req.toolName}` },
-      }
+        error: { code: 'TOOL_NOT_FOUND', message: `Unknown tool: ${req.toolName}` }
+      };
     }
 
     // Step 1: Validate input against zod schema
-    let input: unknown
+    let input: unknown;
     try {
-      input = tool.inputSchema.parse(req.input)
+      input = tool.inputSchema.parse(req.input);
     } catch (e) {
       // This is exactly ToolResult.error — it is returned as that field below.
-      let validationError: NonNullable<ToolResult['error']>
+      let validationError: NonNullable<ToolResult['error']>;
       if (e instanceof z.ZodError) {
         validationError = {
           code: 'VALIDATION_ERROR',
           message: 'Input validation failed',
-          details: (e as z.ZodError).issues.map(issue => ({
+          details: (e as z.ZodError).issues.map((issue) => ({
             path: issue.path.join('.'),
             code: issue.code,
-            message: issue.message,
-          })),
-        }
+            message: issue.message
+          }))
+        };
       } else {
-        const msg = e instanceof Error ? e.message : String(e)
-        validationError = { code: 'VALIDATION_ERROR', message: msg }
+        const msg = e instanceof Error ? e.message : String(e);
+        validationError = { code: 'VALIDATION_ERROR', message: msg };
       }
 
       const auditEntry: AuditEntry = {
@@ -93,22 +93,22 @@ export function createRegistry(tools: ToolDefinition[]) {
         outcome: 'validation_error',
         errorCode: 'VALIDATION_ERROR',
         errorMessage: 'Input validation failed',
-        timestamp,
-      }
-      await config.auditWrite(auditEntry)
+        timestamp
+      };
+      await config.auditWrite(auditEntry);
 
       return {
         ok: false,
         summary: 'Input validation failed',
-        error: validationError,
-      }
+        error: validationError
+      };
     }
 
     // Step 2: Authorization check (the ONE enforcement point, ADR-0008)
     try {
-      config.authz.assert(tool.permission)
+      config.authz.assert(tool.permission);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = e instanceof Error ? e.message : String(e);
       const auditEntry: AuditEntry = {
         toolName: req.toolName,
         autonomyLevel: req.autonomy,
@@ -116,16 +116,16 @@ export function createRegistry(tools: ToolDefinition[]) {
         outcome: 'denied',
         errorCode: 'UNAUTHORIZED',
         errorMessage: msg,
-        timestamp,
-      }
-      await config.auditWrite(auditEntry)
+        timestamp
+      };
+      await config.auditWrite(auditEntry);
 
-      config.logger?.info(`Tool denied: ${req.toolName} - ${msg}`)
+      config.logger?.info(`Tool denied: ${req.toolName} - ${msg}`);
       return {
         ok: false,
         summary: `Access denied: ${msg}`,
-        error: { code: 'UNAUTHORIZED', message: msg },
-      }
+        error: { code: 'UNAUTHORIZED', message: msg }
+      };
     }
 
     // Step 3: Autonomy gate (ADR-0008: permission=may, autonomy=how-autonomously are orthogonal)
@@ -133,13 +133,13 @@ export function createRegistry(tools: ToolDefinition[]) {
     // For 'write' tools: suggest returns draft; assist/auto run handler.
     // For 'read' tools: always run (autonomy doesn't gate reads).
     const shouldRunHandler = (() => {
-      if (tool.effect === 'read') return true
-      if (tool.effect === 'outbound') return req.autonomy === 'auto'
-      if (tool.effect === 'write') return req.autonomy !== 'suggest'
-      return false
-    })()
+      if (tool.effect === 'read') return true;
+      if (tool.effect === 'outbound') return req.autonomy === 'auto';
+      if (tool.effect === 'write') return req.autonomy !== 'suggest';
+      return false;
+    })();
 
-    const draftMode = !shouldRunHandler
+    const draftMode = !shouldRunHandler;
 
     try {
       // If draft mode, return a placeholder result (handler not called).
@@ -147,7 +147,7 @@ export function createRegistry(tools: ToolDefinition[]) {
         const summary =
           tool.effect === 'outbound'
             ? `Draft prepared (outbound tool gated at ${req.autonomy} level; requires 'auto' to execute).`
-            : `Draft prepared (write tool gated at ${req.autonomy} level; requires 'assist' or 'auto' to execute).`
+            : `Draft prepared (write tool gated at ${req.autonomy} level; requires 'assist' or 'auto' to execute).`;
 
         const auditEntry: AuditEntry = {
           toolName: req.toolName,
@@ -155,15 +155,15 @@ export function createRegistry(tools: ToolDefinition[]) {
           input,
           outcome: 'success',
           summary,
-          timestamp,
-        }
-        await config.auditWrite(auditEntry)
+          timestamp
+        };
+        await config.auditWrite(auditEntry);
 
         return {
           ok: true,
           summary,
-          data: { draft: true },
-        } as ToolResult & { data?: Out }
+          data: { draft: true }
+        } as ToolResult & { data?: Out };
       }
 
       // Run the handler
@@ -171,10 +171,10 @@ export function createRegistry(tools: ToolDefinition[]) {
         authz: config.authz,
         auditWrite: config.auditWrite,
         logger: config.logger,
-        autonomy: req.autonomy,
-      }
+        autonomy: req.autonomy
+      };
 
-      const result = await tool.handler(input, ctx)
+      const result = await tool.handler(input, ctx);
 
       // Audit the success
       const auditEntry: AuditEntry = {
@@ -185,13 +185,13 @@ export function createRegistry(tools: ToolDefinition[]) {
         summary: result.summary,
         errorCode: result.error?.code,
         errorMessage: result.error?.message,
-        timestamp,
-      }
-      await config.auditWrite(auditEntry)
+        timestamp
+      };
+      await config.auditWrite(auditEntry);
 
-      return result as ToolResult & { data?: Out }
+      return result as ToolResult & { data?: Out };
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = e instanceof Error ? e.message : String(e);
       const auditEntry: AuditEntry = {
         toolName: req.toolName,
         autonomyLevel: req.autonomy,
@@ -199,16 +199,16 @@ export function createRegistry(tools: ToolDefinition[]) {
         outcome: 'error',
         errorCode: 'HANDLER_ERROR',
         errorMessage: msg,
-        timestamp,
-      }
-      await config.auditWrite(auditEntry)
+        timestamp
+      };
+      await config.auditWrite(auditEntry);
 
-      config.logger?.error(`Tool execution error: ${req.toolName}`, e)
+      config.logger?.error(`Tool execution error: ${req.toolName}`, e);
       return {
         ok: false,
         summary: `Tool execution error: ${msg}`,
-        error: { code: 'HANDLER_ERROR', message: msg },
-      }
+        error: { code: 'HANDLER_ERROR', message: msg }
+      };
     }
-  }
+  };
 }

@@ -5,16 +5,16 @@
  * Testing pyramid: contract tests are the workhorse (no port, no mocks, full path).
  */
 
-import { createInMemoryAdapter, generateId } from '@kongmy-stack/db'
 import {
-  invoiceCreateInput,
-  invoiceResource,
-  invoiceLifecycle,
-  sendInvoiceAction,
   type InvoiceCreateInput,
-} from '@kongmy-stack/contract'
-import { createApp, env } from './main.js'
-import { seedDev } from '../../../scripts/seed-dev.js'
+  invoiceCreateInput,
+  invoiceLifecycle,
+  invoiceResource,
+  sendInvoiceAction
+} from '@kongmy-stack/contract';
+import { createInMemoryAdapter, generateId } from '@kongmy-stack/db';
+import { seedDev } from '../../../scripts/seed-dev.ts';
+import { createApp, env } from './main.ts';
 
 /**
  * createTestApp: factory for contract tests.
@@ -23,7 +23,7 @@ import { seedDev } from '../../../scripts/seed-dev.js'
  * Uses headerMockProvider (default for NODE_ENV=test) for seam testing with x-headers.
  */
 export async function createTestApp() {
-  const db = await createInMemoryAdapter()
+  const db = await createInMemoryAdapter();
 
   // Seed test data (users, roles, organizations)
   await seedDev(db, {
@@ -33,12 +33,12 @@ export async function createTestApp() {
     delete: invoiceResource.permissions.delete,
     post: invoiceLifecycle.post.permission,
     cancel: invoiceLifecycle.cancel.permission,
-    send: sendInvoiceAction.permission,
-  })
+    send: sendInvoiceAction.permission
+  });
 
-  const app = createApp({ db, env })
+  const app = createApp({ db, env });
 
-  return { app, db }
+  return { app, db };
 }
 
 /**
@@ -46,9 +46,9 @@ export async function createTestApp() {
  * Used by realApp.test.ts to test with betterAuthProvider instead of headerMockProvider.
  */
 export async function createTestAppWithRealAuth() {
-  const { betterAuthProvider } = await import('./lib/session.js')
+  const { betterAuthProvider } = await import('./lib/session.ts');
 
-  const db = await createInMemoryAdapter()
+  const db = await createInMemoryAdapter();
 
   // Seed test data (users, roles, organizations)
   await seedDev(db, {
@@ -58,13 +58,13 @@ export async function createTestAppWithRealAuth() {
     delete: invoiceResource.permissions.delete,
     post: invoiceLifecycle.post.permission,
     cancel: invoiceLifecycle.cancel.permission,
-    send: sendInvoiceAction.permission,
-  })
+    send: sendInvoiceAction.permission
+  });
 
   // Use betterAuthProvider for real auth (seam 7)
-  const app = createApp({ db, env, sessionProvider: betterAuthProvider(db) })
+  const app = createApp({ db, env, sessionProvider: betterAuthProvider(db) });
 
-  return { app, db }
+  return { app, db };
 }
 
 /**
@@ -75,7 +75,7 @@ export async function createTestAppWithRealAuth() {
 export function createTestInvoice(overrides?: Partial<InvoiceCreateInput>): InvoiceCreateInput {
   const seqNum = Math.floor(Math.random() * 100000)
     .toString()
-    .padStart(5, '0')
+    .padStart(5, '0');
 
   return invoiceCreateInput.parse({
     number: `INV-2026-${seqNum}`, // Matches documentNumber regex: INV-2026-00001
@@ -94,12 +94,12 @@ export function createTestInvoice(overrides?: Partial<InvoiceCreateInput>): Invo
         unitPrice: 10000, // $100.00 in minor units
         taxRateBps: 600, // 6%
         lineTotal: 10000,
-        lineTaxAmount: 600,
-      },
+        lineTaxAmount: 600
+      }
     ],
     subtotal: 10000,
     totalTax: 600,
     total: 10600,
-    ...overrides,
-  })
+    ...overrides
+  });
 }

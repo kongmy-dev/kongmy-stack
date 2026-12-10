@@ -2,9 +2,9 @@ import {
   forwardRef,
   type HTMLAttributes,
   type TdHTMLAttributes,
-  type ThHTMLAttributes,
-} from 'react'
-import { cn } from '@/lib/utils'
+  type ThHTMLAttributes
+} from 'react';
+import { cn } from '@/lib/utils.ts';
 
 const Table = forwardRef<HTMLTableElement, HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
@@ -16,8 +16,8 @@ const Table = forwardRef<HTMLTableElement, HTMLAttributes<HTMLTableElement>>(
       />
     </div>
   )
-)
-Table.displayName = 'Table'
+);
+Table.displayName = 'Table';
 
 export interface TableHeaderProps extends HTMLAttributes<HTMLTableSectionElement> {
   /**
@@ -25,7 +25,7 @@ export interface TableHeaderProps extends HTMLAttributes<HTMLTableSectionElement
    * the Table to be inside a fixed-height scroll container (`overflow: auto`
    * + `max-height`) for the sticky behavior to actually take effect.
    */
-  sticky?: boolean
+  sticky?: boolean;
 }
 
 const TableHeader = forwardRef<HTMLTableSectionElement, TableHeaderProps>(
@@ -39,13 +39,13 @@ const TableHeader = forwardRef<HTMLTableSectionElement, TableHeaderProps>(
       {...props}
     />
   )
-)
-TableHeader.displayName = 'TableHeader'
+);
+TableHeader.displayName = 'TableHeader';
 
 const TableBody = forwardRef<HTMLTableSectionElement, HTMLAttributes<HTMLTableSectionElement>>(
   ({ className, ...props }, ref) => <tbody ref={ref} className={cn('', className)} {...props} />
-)
-TableBody.displayName = 'TableBody'
+);
+TableBody.displayName = 'TableBody';
 
 const TableRow = forwardRef<HTMLTableRowElement, HTMLAttributes<HTMLTableRowElement>>(
   ({ className, ...props }, ref) => (
@@ -55,8 +55,8 @@ const TableRow = forwardRef<HTMLTableRowElement, HTMLAttributes<HTMLTableRowElem
       {...props}
     />
   )
-)
-TableRow.displayName = 'TableRow'
+);
+TableRow.displayName = 'TableRow';
 
 const TableHead = forwardRef<HTMLTableCellElement, ThHTMLAttributes<HTMLTableCellElement>>(
   ({ className, ...props }, ref) => (
@@ -69,12 +69,12 @@ const TableHead = forwardRef<HTMLTableCellElement, ThHTMLAttributes<HTMLTableCel
       {...props}
     />
   )
-)
-TableHead.displayName = 'TableHead'
+);
+TableHead.displayName = 'TableHead';
 
 const TableCell = forwardRef<HTMLTableCellElement, TdHTMLAttributes<HTMLTableCellElement>>(
   ({ className, ...props }, ref) => <td ref={ref} className={cn('p-4', className)} {...props} />
-)
-TableCell.displayName = 'TableCell'
+);
+TableCell.displayName = 'TableCell';
 
-export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow }
+export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow };

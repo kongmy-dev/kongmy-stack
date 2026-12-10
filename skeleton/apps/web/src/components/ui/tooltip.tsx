@@ -1,6 +1,6 @@
-import * as TooltipPrimitive from '@radix-ui/react-tooltip'
-import { forwardRef, type ReactNode } from 'react'
-import { cn } from '@/lib/utils'
+import * as TooltipPrimitive from '@radix-ui/react-tooltip';
+import { forwardRef, type ReactNode } from 'react';
+import { cn } from '@/lib/utils.ts';
 
 /**
  * Short text label that appears on hover/focus of its trigger. Use only
@@ -12,11 +12,11 @@ import { cn } from '@/lib/utils'
  * for ergonomics; if you have many tooltips, wrap your app in one
  * <TooltipProvider> instead and use the lower-level pieces.
  */
-export const TooltipProvider = TooltipPrimitive.Provider
-export const TooltipRoot = TooltipPrimitive.Root
-export const TooltipTrigger = TooltipPrimitive.Trigger
+export const TooltipProvider = TooltipPrimitive.Provider;
+export const TooltipRoot = TooltipPrimitive.Root;
+export const TooltipTrigger = TooltipPrimitive.Trigger;
 
-export type TooltipContentProps = React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
+export type TooltipContentProps = React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>;
 
 const TooltipContent = forwardRef<
   React.ComponentRef<typeof TooltipPrimitive.Content>,
@@ -37,20 +37,20 @@ const TooltipContent = forwardRef<
       {...props}
     />
   </TooltipPrimitive.Portal>
-))
-TooltipContent.displayName = 'TooltipContent'
+));
+TooltipContent.displayName = 'TooltipContent';
 
 export interface TooltipProps {
   /** The element that triggers the tooltip. Wrap with TooltipTrigger asChild internally. */
-  children: ReactNode
+  children: ReactNode;
   /** The tooltip body. */
-  content: ReactNode
+  content: ReactNode;
   /** Delay before showing, in ms. Default 300. */
-  delayDuration?: number
+  delayDuration?: number;
   /** Side relative to the trigger. */
-  side?: 'top' | 'right' | 'bottom' | 'left'
+  side?: 'top' | 'right' | 'bottom' | 'left';
   /** Render the tooltip without an extra provider (use if you have a TooltipProvider higher in the tree). */
-  noProvider?: boolean
+  noProvider?: boolean;
 }
 
 /**
@@ -63,19 +63,19 @@ function Tooltip({
   content,
   delayDuration = 300,
   side = 'top',
-  noProvider,
+  noProvider
 }: TooltipProps) {
   const inner = (
     <TooltipRoot>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipContent side={side}>{content}</TooltipContent>
     </TooltipRoot>
-  )
+  );
   return noProvider ? (
     inner
   ) : (
     <TooltipProvider delayDuration={delayDuration}>{inner}</TooltipProvider>
-  )
+  );
 }
 
-export { Tooltip, TooltipContent }
+export { Tooltip, TooltipContent };

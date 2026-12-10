@@ -1,17 +1,17 @@
-import { z } from 'zod'
+import { z } from 'zod';
+import { documentLifecycle, documentStatus } from './document-lifecycle.ts';
+import { action, resource } from './helpers.ts';
 import {
-  id,
-  money,
-  dateTime,
-  dateOnly,
-  documentNumber,
-  email,
   auditStamp,
   basisPoints,
   currencyCode,
-} from './scalars.js'
-import { resource, action } from './helpers.js'
-import { documentLifecycle, documentStatus } from './document-lifecycle.js'
+  dateOnly,
+  dateTime,
+  documentNumber,
+  email,
+  id,
+  money
+} from './scalars.ts';
 
 /**
  * Example: Invoice resource contract
@@ -31,8 +31,8 @@ import { documentLifecycle, documentStatus } from './document-lifecycle.js'
 // Invoice Scalars
 // ============================================================================
 
-const invoiceId = id('inv')
-const customerId = id('cust')
+const invoiceId = id('inv');
+const customerId = id('cust');
 
 /**
  * Invoice line item (immutable within line set)
@@ -46,11 +46,11 @@ const invoiceLineItem = z
     unitPrice: money.describe('Price per unit (in minor currency units)'),
     taxRateBps: basisPoints.describe('Tax rate in basis points (e.g., 600 = 6%)'),
     lineTotal: money.describe('Subtotal: quantity × unitPrice'),
-    lineTaxAmount: money.describe('Tax on line item'),
+    lineTaxAmount: money.describe('Tax on line item')
   })
-  .describe('Invoice line item with quantity, pricing, and tax')
+  .describe('Invoice line item with quantity, pricing, and tax');
 
-export type InvoiceLineItem = z.infer<typeof invoiceLineItem>
+export type InvoiceLineItem = z.infer<typeof invoiceLineItem>;
 
 // ============================================================================
 // Invoice State Schemas
@@ -75,11 +75,11 @@ export const invoiceDraft = z
     totalTax: money.describe('Sum of lineTaxAmount'),
     total: money.describe('Subtotal + tax'),
     notes: z.string().max(1000).optional().describe('Additional notes'),
-    ...auditStamp.shape,
+    ...auditStamp.shape
   })
-  .describe('Invoice in draft state (fully editable)')
+  .describe('Invoice in draft state (fully editable)');
 
-export type InvoiceDraft = z.infer<typeof invoiceDraft>
+export type InvoiceDraft = z.infer<typeof invoiceDraft>;
 
 /**
  * Invoice in posted state (immutable)
@@ -101,15 +101,15 @@ export const invoicePosted = invoiceDraft
     total: true,
     notes: true,
     createdAt: true,
-    updatedAt: true,
+    updatedAt: true
   })
   .extend({
     status: z.literal('posted').describe('posted (immutable)'),
-    postedAt: dateTime.describe('Timestamp when posted'),
+    postedAt: dateTime.describe('Timestamp when posted')
   })
-  .describe('Invoice in posted state (immutable, corrections via reversals)')
+  .describe('Invoice in posted state (immutable, corrections via reversals)');
 
-export type InvoicePosted = z.infer<typeof invoicePosted>
+export type InvoicePosted = z.infer<typeof invoicePosted>;
 
 /**
  * Invoice list item (summary for tables)
@@ -123,11 +123,11 @@ export const invoiceListItem = invoiceDraft
     issuedDate: true,
     dueDate: true,
     total: true,
-    createdAt: true,
+    createdAt: true
   })
-  .describe('Invoice summary for list/table views')
+  .describe('Invoice summary for list/table views');
 
-export type InvoiceListItem = z.infer<typeof invoiceListItem>
+export type InvoiceListItem = z.infer<typeof invoiceListItem>;
 
 /**
  * Invoice create input (client submits without id/status/audit fields)
@@ -137,11 +137,11 @@ export const invoiceCreateInput = invoiceDraft
     id: true,
     status: true,
     createdAt: true,
-    updatedAt: true,
+    updatedAt: true
   })
-  .describe('Invoice creation input (POST /invoices)')
+  .describe('Invoice creation input (POST /invoices)');
 
-export type InvoiceCreateInput = z.infer<typeof invoiceCreateInput>
+export type InvoiceCreateInput = z.infer<typeof invoiceCreateInput>;
 
 /**
  * Invoice update input (draft state only, subset of fields)
@@ -161,11 +161,11 @@ export const invoiceUpdateInput = z
     totalTax: money.optional().describe('Sum of lineTaxAmount'),
     total: money.optional().describe('Subtotal + tax'),
     notes: z.string().max(1000).optional().describe('Additional notes'),
-    createdBy: z.string().optional().describe('Creator user ID or name'),
+    createdBy: z.string().optional().describe('Creator user ID or name')
   })
-  .describe('Invoice update input (PUT /invoices/{id}, draft only)')
+  .describe('Invoice update input (PUT /invoices/{id}, draft only)');
 
-export type InvoiceUpdateInput = z.infer<typeof invoiceUpdateInput>
+export type InvoiceUpdateInput = z.infer<typeof invoiceUpdateInput>;
 
 // ============================================================================
 // CRUD Contract
@@ -185,9 +185,9 @@ export const invoiceResource = resource({
     'FORBIDDEN',
     'VALIDATION_ERROR',
     'BUSINESS_RULE_VIOLATION',
-    'CONFLICT',
-  ],
-})
+    'CONFLICT'
+  ]
+});
 
 /**
  * Derived CRUD permissions:
@@ -208,12 +208,12 @@ export const invoiceLifecycle = documentLifecycle({
   validateBeforePost: z
     .object({
       lineItems: invoiceLineItem.array().min(1).describe('Must have at least one line item'),
-      total: money.describe('Total must be > 0'),
+      total: money.describe('Total must be > 0')
     })
     .describe('Validation checks before posting invoice'),
   postSummary: 'Post invoice (draft → posted, immutable)',
-  cancelSummary: 'Cancel invoice (mark void)',
-})
+  cancelSummary: 'Cancel invoice (mark void)'
+});
 
 /**
  * Derived lifecycle permissions:
@@ -228,21 +228,21 @@ export const invoiceLifecycle = documentLifecycle({
 const sendInvoiceInput = z
   .object({
     recipientEmail: email.describe('Email to send to (overrides customer email)').optional(),
-    note: z.string().max(500).optional().describe('Custom message to include in email'),
+    note: z.string().max(500).optional().describe('Custom message to include in email')
   })
-  .describe('Input for sending invoice via email')
+  .describe('Input for sending invoice via email');
 
-export type SendInvoiceInput = z.infer<typeof sendInvoiceInput>
+export type SendInvoiceInput = z.infer<typeof sendInvoiceInput>;
 
 const sendInvoiceOutput = z
   .object({
     id: invoiceId,
     sentAt: dateTime.describe('Timestamp of send'),
-    sentTo: email.describe('Email address sent to'),
+    sentTo: email.describe('Email address sent to')
   })
-  .describe('Response after successfully sending invoice')
+  .describe('Response after successfully sending invoice');
 
-export type SendInvoiceOutput = z.infer<typeof sendInvoiceOutput>
+export type SendInvoiceOutput = z.infer<typeof sendInvoiceOutput>;
 
 export const sendInvoiceAction = action({
   name: 'send',
@@ -253,8 +253,8 @@ export const sendInvoiceAction = action({
   outputSchema: sendInvoiceOutput,
   category: 'write',
   errorCodes: ['NOT_FOUND', 'UNAUTHORIZED', 'FORBIDDEN', 'INVALID_STATE'],
-  autonomy: 'assist',
-})
+  autonomy: 'assist'
+});
 
 /**
  * Derived action permission:

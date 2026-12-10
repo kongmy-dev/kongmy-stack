@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from 'zod';
 
 /**
  * ADR-0004 & ADR-0009: Error envelope & codes
@@ -46,11 +46,11 @@ export const errorCode = z
     'INTERNAL_ERROR',
     'SERVICE_UNAVAILABLE',
     'TIMEOUT',
-    'DATABASE_ERROR',
+    'DATABASE_ERROR'
   ])
-  .describe('Machine-readable error code in SCREAMING_SNAKE format')
+  .describe('Machine-readable error code in SCREAMING_SNAKE format');
 
-export type ErrorCode = z.infer<typeof errorCode>
+export type ErrorCode = z.infer<typeof errorCode>;
 
 // ============================================================================
 // Validation Error Details
@@ -64,11 +64,11 @@ export const validationErrorDetail = z
   .object({
     field: z.string().describe('Form field name or JSON path'),
     message: z.string().describe('User-friendly validation message'),
-    code: z.string().optional().describe('Machine-readable error subcode'),
+    code: z.string().optional().describe('Machine-readable error subcode')
   })
-  .describe('Field-level validation error detail')
+  .describe('Field-level validation error detail');
 
-export type ValidationErrorDetail = z.infer<typeof validationErrorDetail>
+export type ValidationErrorDetail = z.infer<typeof validationErrorDetail>;
 
 // ============================================================================
 // Error Envelope (HTTP & MCP)
@@ -87,11 +87,11 @@ export const errorEnvelope = z
       .array(validationErrorDetail)
       .optional()
       .describe('Array of field-level validation errors'),
-    traceId: z.string().optional().describe('Request trace ID for server-side debugging'),
+    traceId: z.string().optional().describe('Request trace ID for server-side debugging')
   })
-  .describe('Standard error response envelope')
+  .describe('Standard error response envelope');
 
-export type ErrorEnvelope = z.infer<typeof errorEnvelope>
+export type ErrorEnvelope = z.infer<typeof errorEnvelope>;
 
 /**
  * HTTP error response wrapper
@@ -99,11 +99,11 @@ export type ErrorEnvelope = z.infer<typeof errorEnvelope>
  */
 export const httpErrorResponse = z
   .object({
-    error: errorEnvelope.describe('Error details'),
+    error: errorEnvelope.describe('Error details')
   })
-  .describe('HTTP error response wrapper')
+  .describe('HTTP error response wrapper');
 
-export type HttpErrorResponse = z.infer<typeof httpErrorResponse>
+export type HttpErrorResponse = z.infer<typeof httpErrorResponse>;
 
 // ============================================================================
 // HTTP Status → Error Code Mapping

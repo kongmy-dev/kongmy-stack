@@ -25,8 +25,8 @@
  * @see tests/conformance.test.ts
  */
 
-import { PgBoss, fromPglite } from 'pg-boss'
-import type { JobWithMetadata, SchedulingOptions, SendOptions } from 'pg-boss'
+import type { JobWithMetadata, SendOptions } from 'pg-boss';
+import { fromPglite, PgBoss } from 'pg-boss';
 import type {
   EnqueueOptions,
   Job,
@@ -34,8 +34,8 @@ import type {
   JobPayload,
   Queue,
   ScheduleOptions,
-  WorkOptions,
-} from './queue.js'
+  WorkOptions
+} from './queue.ts';
 
 /**
  * PgBoss configuration input
@@ -44,9 +44,9 @@ import type {
  * 2. PGlite instance
  */
 export interface PgBossConfig {
-  connectionString?: string
-  pglite?: object // PGlite instance
-  newJobCheckInterval?: number // polling interval in ms for job checks (pg-boss api)
+  connectionString?: string;
+  pglite?: object; // PGlite instance
+  newJobCheckInterval?: number; // polling interval in ms for job checks (pg-boss api)
 }
 
 /**
@@ -71,34 +71,34 @@ export async function pgbossQueue(
 ): Promise<Queue> {
   // Build pg-boss config based on input
   interface BossConstructorOptions {
-    db?: object
-    connectionString?: string
-    newJobCheckInterval?: number
+    db?: object;
+    connectionString?: string;
+    newJobCheckInterval?: number;
   }
-  const bossConfig: BossConstructorOptions = {}
+  const bossConfig: BossConstructorOptions = {};
 
   if (config.pglite) {
     // PGlite instance provided
     // Per ADR-0012 spike: fromPglite() is async and returns the db adapter
-    const db = await fromPglite(config.pglite as unknown as Parameters<typeof fromPglite>[0])
-    ;(bossConfig as Record<string, unknown>).db = db
+    const db = await fromPglite(config.pglite as unknown as Parameters<typeof fromPglite>[0]);
+    (bossConfig as Record<string, unknown>).db = db;
   } else if (config.connectionString) {
     // Connection string (server PG)
-    bossConfig.connectionString = config.connectionString
+    bossConfig.connectionString = config.connectionString;
   } else {
-    throw new Error('pgbossQueue: must provide either connectionString or pglite instance')
+    throw new Error('pgbossQueue: must provide either connectionString or pglite instance');
   }
 
   // Apply polling interval if specified
   if (config.newJobCheckInterval !== undefined) {
-    bossConfig.newJobCheckInterval = config.newJobCheckInterval
+    bossConfig.newJobCheckInterval = config.newJobCheckInterval;
   }
 
   // Create and start pg-boss instance
   // pg-boss types are loose; cast to any to work around type mismatches
   // Runtime behavior is proven by spike conformance suite
-  const boss = new PgBoss(bossConfig as unknown as ConstructorParameters<typeof PgBoss>[0])
-  await boss.start()
+  const boss = new PgBoss(bossConfig as unknown as ConstructorParameters<typeof PgBoss>[0]);
+  await boss.start();
 
   // Implement Queue interface
   return {
@@ -111,27 +111,27 @@ export async function pgbossQueue(
       // policy set there is ignored whenever work() or an earlier send created the queue first,
       // and every job silently gets pg-boss's default of 2 retries.
       // pg-boss defaults to 2 retries; the interface promises none unless asked.
-      const sendOptions: Partial<SendOptions> = { retryLimit: options?.retryLimit ?? 0 }
+      const sendOptions: Partial<SendOptions> = { retryLimit: options?.retryLimit ?? 0 };
       if (options?.retryDelaySeconds !== undefined) {
-        sendOptions.retryDelay = options.retryDelaySeconds
+        sendOptions.retryDelay = options.retryDelaySeconds;
       }
       if (options?.startAt !== undefined) {
-        sendOptions.startAfter = new Date(options.startAt)
+        sendOptions.startAfter = new Date(options.startAt);
       } else if (options?.startAfterSeconds !== undefined) {
-        sendOptions.startAfter = options.startAfterSeconds
+        sendOptions.startAfter = options.startAfterSeconds;
       }
       if (options?.priority !== undefined) {
-        sendOptions.priority = options.priority
+        sendOptions.priority = options.priority;
       }
 
       // Idempotent; an error here is real (pg-boss rejects a name with a colon, for one).
-      await boss.createQueue(name)
+      await boss.createQueue(name);
 
-      const jobId = await boss.send(name, payload, sendOptions)
+      const jobId = await boss.send(name, payload, sendOptions);
       if (!jobId) {
-        throw new Error(`Failed to enqueue job on queue ${name}`)
+        throw new Error(`Failed to enqueue job on queue ${name}`);
       }
-      return jobId
+      return jobId;
     },
 
     async work<T extends JobPayload = JobPayload>(
@@ -139,7 +139,7 @@ export async function pgbossQueue(
       handler: JobHandler<T>,
       options?: WorkOptions
     ): Promise<string> {
-      await boss.createQueue(name)
+      await boss.createQueue(name);
 
       // pg-boss takes polling as seconds and rejects anything under 500ms. Reject a too-fast
       // interval here rather than letting it be silently ignored or clamped: an option the caller
@@ -147,31 +147,31 @@ export async function pgbossQueue(
       if (options?.pollIntervalMs !== undefined && options.pollIntervalMs < 500) {
         throw new Error(
           `pollIntervalMs must be >= 500 on the Postgres lanes, got ${options.pollIntervalMs}`
-        )
+        );
       }
       if (
         options?.concurrency !== undefined &&
         (!Number.isInteger(options.concurrency) || options.concurrency < 1)
       ) {
-        throw new Error(`concurrency must be an integer >= 1, got ${options.concurrency}`)
+        throw new Error(`concurrency must be an integer >= 1, got ${options.concurrency}`);
       }
 
       // `includeMetadata: true` must stay a literal type: pg-boss keys a conditional type off it to
       // decide whether the handler receives JobWithMetadata or plain Job. Widening this to
       // Record<string, unknown> silently selects the wrong branch.
       const workOptions: {
-        includeMetadata: true
-        batchSize: number
-        pollingIntervalSeconds?: number
-        localConcurrency?: number
-      } = { includeMetadata: true, batchSize: 1 }
+        includeMetadata: true;
+        batchSize: number;
+        pollingIntervalSeconds?: number;
+        localConcurrency?: number;
+      } = { includeMetadata: true, batchSize: 1 };
 
       if (options?.pollIntervalMs !== undefined) {
-        workOptions.pollingIntervalSeconds = options.pollIntervalMs / 1000
+        workOptions.pollingIntervalSeconds = options.pollIntervalMs / 1000;
       }
       if (options?.concurrency !== undefined) {
         // pg-boss v12 spawns N independent workers per queue for this.
-        workOptions.localConcurrency = options.concurrency
+        workOptions.localConcurrency = options.concurrency;
       }
 
       // pg-boss v12 work() delivers a BATCH: the handler receives Job<T>[]
@@ -192,17 +192,17 @@ export async function pgbossQueue(
             retry_limit: pgbossJob.retryLimit,
             created_on: pgbossJob.createdOn.toISOString(),
             started_on: pgbossJob.startedOn?.toISOString() ?? null,
-            state: pgbossJob.state,
-          }
+            state: pgbossJob.state
+          };
 
-          await handler(job)
+          await handler(job);
         }
-      })
+      });
     },
 
     async unsubscribe(name: string): Promise<void> {
       try {
-        await boss.offWork(name)
+        await boss.offWork(name);
       } catch {
         // Silently ignore if already unsubscribed
       }
@@ -213,15 +213,15 @@ export async function pgbossQueue(
       payload: T,
       options: ScheduleOptions
     ): Promise<string> {
-      await boss.createQueue(name)
+      await boss.createQueue(name);
 
       // Build schedule options - pg-boss supports cronPattern
       const scheduleOptions: Record<string, unknown> = {
-        cronPattern: options.cron,
-      }
+        cronPattern: options.cron
+      };
 
       if (options.timezone) {
-        scheduleOptions.timezone = options.timezone
+        scheduleOptions.timezone = options.timezone;
       }
 
       // Per spike: boss.schedule(queueName, payload, options)
@@ -232,15 +232,15 @@ export async function pgbossQueue(
           payload: unknown,
           options: Record<string, unknown>
         ) => Promise<string>
-      )(name, payload, scheduleOptions)
+      )(name, payload, scheduleOptions);
 
-      return scheduleId ?? `schedule_${name}_${Date.now()}`
+      return scheduleId ?? `schedule_${name}_${Date.now()}`;
     },
 
     async cancelSchedule(scheduleId: string): Promise<void> {
       // pg-boss unschedule API is limited; best-effort only
       try {
-        await boss.unschedule(scheduleId)
+        await boss.unschedule(scheduleId);
       } catch {
         // Silently fail; schedule cancellation is best-effort
       }
@@ -253,16 +253,16 @@ export async function pgbossQueue(
       // Fully drain before returning: without wait:true, pg-boss's poll loop
       // can fire after PGlite teardown — an async error AFTER the test run,
       // which bun test rightly reports as a dirty exit (observed as code 99).
-      await boss.stop({ graceful: true, timeout: 10_000 })
+      await boss.stop({ graceful: true, timeout: 10_000 });
 
       // Close a PGlite instance we created ourselves (helpers); never close
       // a caller-provided one.
       if (config.pglite && ownsPglite) {
-        const closable = config.pglite as { close?: () => Promise<void> }
-        await closable.close?.()
+        const closable = config.pglite as { close?: () => Promise<void> };
+        await closable.close?.();
       }
-    },
-  }
+    }
+  };
 }
 
 /**
@@ -274,17 +274,17 @@ export async function pgbossQueue(
  */
 export async function pgbossQueueFile(filePath: string): Promise<Queue> {
   // Import PGlite dynamically to avoid hard dependency
-  const { PGlite } = await import('@electric-sql/pglite')
-  const pglite = new PGlite(`file://${filePath}`)
+  const { PGlite } = await import('@electric-sql/pglite');
+  const pglite = new PGlite(`file://${filePath}`);
 
   // Recommended polling for file-backed: 500ms (balance latency vs file I/O)
   return pgbossQueue(
     {
       pglite,
-      newJobCheckInterval: 500,
+      newJobCheckInterval: 500
     },
     true
-  )
+  );
 }
 
 /**
@@ -298,15 +298,15 @@ export async function pgbossQueueFile(filePath: string): Promise<Queue> {
  */
 export async function pgbossQueueMemory(): Promise<Queue> {
   // Import PGlite dynamically to avoid hard dependency
-  const { PGlite } = await import('@electric-sql/pglite')
-  const pglite = new PGlite()
+  const { PGlite } = await import('@electric-sql/pglite');
+  const pglite = new PGlite();
 
   // Recommended polling for in-memory: 100ms (low latency, minimal battery drain)
   return pgbossQueue(
     {
       pglite,
-      newJobCheckInterval: 100,
+      newJobCheckInterval: 100
     },
     true
-  )
+  );
 }

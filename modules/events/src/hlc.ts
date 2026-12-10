@@ -7,8 +7,8 @@
  * HLC preserves the causal relationship so B's response can't appear to happen before A's originating event.
  */
 export interface HlcTimestamp {
-  wallMs: number
-  counter: number
+  wallMs: number;
+  counter: number;
 }
 
 /**
@@ -17,21 +17,21 @@ export interface HlcTimestamp {
  * overflow into `wallMs` instead (see `carry`). HLC wall time is logical and may legitimately run
  * ahead of the physical clock — that is what makes this safe rather than a fudge.
  */
-const MAX_COUNTER = 0xffff
+const MAX_COUNTER = 0xffff;
 
 /** Wall-time ceiling imposed by the wire format: 12 hex digits (48-bit ms, ~year 10889). */
-const MAX_WALL_MS = 0xffffffffffff
+const MAX_WALL_MS = 0xffffffffffff;
 
 /**
  * Normalize a timestamp so its counter always fits the encoding.
  * Overflow becomes wall-time advance, which keeps the encoded form strictly increasing.
  */
 function carry(ts: HlcTimestamp): HlcTimestamp {
-  if (ts.counter <= MAX_COUNTER) return ts
+  if (ts.counter <= MAX_COUNTER) return ts;
   return {
     wallMs: ts.wallMs + Math.floor(ts.counter / (MAX_COUNTER + 1)),
-    counter: ts.counter % (MAX_COUNTER + 1),
-  }
+    counter: ts.counter % (MAX_COUNTER + 1)
+  };
 }
 
 /**
@@ -39,7 +39,7 @@ function carry(ts: HlcTimestamp): HlcTimestamp {
  * Stateful; call send() for locally-produced events and receive() when learning about remote events.
  */
 export class Hlc {
-  private last: HlcTimestamp = { wallMs: 0, counter: 0 }
+  private last: HlcTimestamp = { wallMs: 0, counter: 0 };
 
   /**
    * Create an HLC instance.
@@ -53,13 +53,13 @@ export class Hlc {
    * If wall time has advanced, resets counter to 0; else increments counter to preserve monotonicity.
    */
   send(): HlcTimestamp {
-    const wall = this.now()
+    const wall = this.now();
     this.last = carry(
       wall > this.last.wallMs
         ? { wallMs: wall, counter: 0 }
         : { wallMs: this.last.wallMs, counter: this.last.counter + 1 }
-    )
-    return this.last
+    );
+    return this.last;
   }
 
   /**
@@ -72,25 +72,25 @@ export class Hlc {
    * @returns Merged HLC timestamp
    */
   receive(remote: HlcTimestamp): HlcTimestamp {
-    const wall = this.now()
-    const maxWall = Math.max(wall, this.last.wallMs, remote.wallMs)
-    let counter: number
+    const wall = this.now();
+    const maxWall = Math.max(wall, this.last.wallMs, remote.wallMs);
+    let counter: number;
     if (maxWall === this.last.wallMs && maxWall === remote.wallMs) {
       // All three times equal: increment to diverge from both
-      counter = Math.max(this.last.counter, remote.counter) + 1
+      counter = Math.max(this.last.counter, remote.counter) + 1;
     } else if (maxWall === this.last.wallMs) {
       // Local time is max: increment to move forward
-      counter = this.last.counter + 1
+      counter = this.last.counter + 1;
     } else if (maxWall === remote.wallMs) {
       // Remote time is max: increment to move forward
-      counter = remote.counter + 1
+      counter = remote.counter + 1;
     } else {
       // Wall time is max: reset counter
-      counter = 0
+      counter = 0;
     }
     // A remote counter near the ceiling would otherwise push us past what encodeHlc can represent.
-    this.last = carry({ wallMs: maxWall, counter })
-    return this.last
+    this.last = carry({ wallMs: maxWall, counter });
+    return this.last;
   }
 }
 
@@ -110,12 +110,12 @@ export class Hlc {
  */
 export function encodeHlc(ts: HlcTimestamp): string {
   if (!Number.isInteger(ts.counter) || ts.counter < 0 || ts.counter > MAX_COUNTER) {
-    throw new Error(`hlc counter out of range for encoding: ${ts.counter} (max ${MAX_COUNTER})`)
+    throw new Error(`hlc counter out of range for encoding: ${ts.counter} (max ${MAX_COUNTER})`);
   }
   if (!Number.isInteger(ts.wallMs) || ts.wallMs < 0 || ts.wallMs > MAX_WALL_MS) {
-    throw new Error(`hlc wallMs out of range for encoding: ${ts.wallMs} (max ${MAX_WALL_MS})`)
+    throw new Error(`hlc wallMs out of range for encoding: ${ts.wallMs} (max ${MAX_WALL_MS})`);
   }
-  const ms = ts.wallMs.toString(16).padStart(12, '0')
-  const ctr = ts.counter.toString(16).padStart(4, '0')
-  return `${ms}:${ctr}`
+  const ms = ts.wallMs.toString(16).padStart(12, '0');
+  const ctr = ts.counter.toString(16).padStart(4, '0');
+  return `${ms}:${ctr}`;
 }

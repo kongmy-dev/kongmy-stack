@@ -3,54 +3,54 @@
  * All strings via i18n catalog (auth_* keys).
  */
 
-import { useState } from 'react'
-import { useRouter } from '@tanstack/react-router'
-import { Button } from '../components/ui/button'
-import { Input } from '../components/ui/input'
-import { FormField } from '../components/ui/form-field'
-import * as m from '../paraglide/messages.js'
+import { useRouter } from '@tanstack/react-router';
+import { useState } from 'react';
+import { Button } from '../components/ui/button.tsx';
+import { FormField } from '../components/ui/form-field.tsx';
+import { Input } from '../components/ui/input.tsx';
+import * as m from '../paraglide/messages.js';
 
 export default function LoginPage() {
-  const router = useRouter()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    setIsLoading(true)
+    e.preventDefault();
+    setError(null);
+    setIsLoading(true);
 
     try {
       const response = await fetch('/api/auth/sign-in', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           email,
-          password,
+          password
         }),
-        credentials: 'include',
-      })
+        credentials: 'include'
+      });
 
       if (!response.ok) {
-        const data = await response.json()
-        setError(data.error?.message || 'Invalid email or password')
-        setPassword('')
-        return
+        const data = await response.json();
+        setError(data.error?.message || 'Invalid email or password');
+        setPassword('');
+        return;
       }
 
       // Success: session cookie is set
       // Navigate to invoices
-      await router.navigate({ to: '/invoices' })
+      await router.navigate({ to: '/invoices' });
     } catch {
-      setError('An error occurred during login')
+      setError('An error occurred during login');
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-50">
@@ -68,7 +68,7 @@ export default function LoginPage() {
             <Input
               type="email"
               value={email}
-              onChange={e => setEmail(e.target.value)}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@dev.local"
               disabled={isLoading}
               required
@@ -80,7 +80,7 @@ export default function LoginPage() {
             <Input
               type="password"
               value={password}
-              onChange={e => setPassword(e.target.value)}
+              onChange={(e) => setPassword(e.target.value)}
               placeholder="dev-admin-password"
               disabled={isLoading}
               required
@@ -100,5 +100,5 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
-  )
+  );
 }

@@ -12,25 +12,25 @@
  * Auth: beforeLoad guard redirects to /login if not authenticated.
  */
 
-import { useNavigate } from '@tanstack/react-router'
-import { useSuspenseQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { invoiceQueries, invoiceMutations, sessionQueries } from '../../lib/queryOptions'
-import { type invoiceListItem, invoiceResource } from '@kongmy-stack/contract'
-import { z } from 'zod'
-import { ApiError } from '../../lib/api'
-import { useLocale } from '../../contexts/localeContext'
-import * as m from '../../paraglide/messages.js'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { type invoiceListItem, invoiceResource } from '@kongmy-stack/contract';
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
+import { z } from 'zod';
+import { Badge } from '@/components/ui/badge.tsx';
+import { Button } from '@/components/ui/button.tsx';
 import {
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+  TableRow
+} from '@/components/ui/table.tsx';
+import { useLocale } from '../../contexts/localeContext.tsx';
+import { ApiError } from '../../lib/api.ts';
+import { invoiceMutations, invoiceQueries, sessionQueries } from '../../lib/queryOptions.ts';
+import * as m from '../../paraglide/messages.js';
 
 /**
  * Search params schema (seam 5).
@@ -39,85 +39,85 @@ import {
  */
 const invoiceListSearchParams = z.object({
   limit: z.coerce.number().int().positive().default(20).catch(20),
-  offset: z.coerce.number().int().nonnegative().default(0).catch(0),
-})
+  offset: z.coerce.number().int().nonnegative().default(0).catch(0)
+});
 
 const statusVariant = {
   draft: 'warning',
   posted: 'success',
-  cancelled: 'default',
-} as const
+  cancelled: 'default'
+} as const;
 
 const statusLabel = (status: string) => {
   switch (status) {
     case 'draft':
-      return m.invoices_status_draft()
+      return m.invoices_status_draft();
     case 'posted':
-      return m.invoices_status_posted()
+      return m.invoices_status_posted();
     case 'cancelled':
-      return m.invoices_status_cancelled()
+      return m.invoices_status_cancelled();
     default:
-      return status
+      return status;
   }
-}
+};
 
 export default function InvoiceListPage() {
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const { locale } = useLocale()
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { locale } = useLocale();
 
   // Get search params from URL
   // For now, parse from window.location.search
-  const urlParams = new URLSearchParams(window.location.search)
-  const searchParams = invoiceListSearchParams.parse(Object.fromEntries(urlParams.entries()))
-  const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const urlParams = new URLSearchParams(window.location.search);
+  const searchParams = invoiceListSearchParams.parse(Object.fromEntries(urlParams.entries()));
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Session: Fetch current user permissions (seam 7)
-  const { data: session } = useQuery(sessionQueries.current())
+  const { data: session } = useQuery(sessionQueries.current());
 
   // Query: Fetch invoices (seam 2)
   const { data: listResponse } = useSuspenseQuery(
     invoiceQueries.list({
       limit: searchParams.limit,
-      offset: searchParams.offset,
+      offset: searchParams.offset
     })
-  )
+  );
 
   // Mutation: Delete invoice
   const deleteMutation = useMutation({
     ...invoiceMutations.delete(),
     onSuccess: async () => {
-      setToastMessage(m.invoices_delete_success())
-      await queryClient.invalidateQueries({ queryKey: ['invoices'] })
+      setToastMessage(m.invoices_delete_success());
+      await queryClient.invalidateQueries({ queryKey: ['invoices'] });
     },
-    onError: err => {
+    onError: (err) => {
       if (err instanceof ApiError) {
-        setToastMessage(err.message)
+        setToastMessage(err.message);
       }
-    },
-  })
+    }
+  });
 
   const handleDelete = (id: string) => {
     if (confirm(m.invoices_delete_confirm())) {
-      deleteMutation.mutate(id)
+      deleteMutation.mutate(id);
     }
-  }
+  };
 
   const handlePagination = (newLimit: number, newOffset: number) => {
-    const params = new URLSearchParams()
-    params.set('limit', String(newLimit))
-    params.set('offset', String(newOffset))
-    window.location.search = params.toString()
-  }
+    const params = new URLSearchParams();
+    params.set('limit', String(newLimit));
+    params.set('offset', String(newOffset));
+    window.location.search = params.toString();
+  };
 
   // Type the invoice data to match the list item schema
-  const invoices = listResponse.data as z.infer<typeof invoiceListItem>[]
+  const invoices = listResponse.data as z.infer<typeof invoiceListItem>[];
   const meta = listResponse.meta as {
-    limit: number
-    offset: number
-    total: number
-    hasMore: boolean
-  }
+    limit: number;
+    offset: number;
+    total: number;
+    hasMore: boolean;
+  };
 
   return (
     <div>
@@ -158,7 +158,7 @@ export default function InvoiceListPage() {
                 </TableCell>
               </TableRow>
             ) : (
-              invoices.map(invoice => (
+              invoices.map((invoice) => (
                 <TableRow key={invoice.id} data-testid={`invoice-row-${invoice.id}`}>
                   <TableCell className="font-mono">{invoice.number}</TableCell>
                   <TableCell>{invoice.customerName}</TableCell>
@@ -235,5 +235,5 @@ export default function InvoiceListPage() {
         </div>
       </div>
     </div>
-  )
+  );
 }

@@ -1,5 +1,5 @@
-import type { EventEnvelope } from './envelope.js'
-import type { ClaimTicket, OutboxStore, RawExecutor } from './outbox.js'
+import type { EventEnvelope } from './envelope.ts';
+import type { ClaimTicket, OutboxStore, RawExecutor } from './outbox.ts';
 
 /**
  * SQL-backed OutboxStore implementations (ADR-0002 adapters, ADR-0014 lease).
@@ -38,10 +38,10 @@ const COLUMNS = [
   'causation_id',
   'correlation_id',
   'payload',
-  'created_at',
-] as const
+  'created_at'
+] as const;
 
-const RETURNING = COLUMNS.join(', ')
+const RETURNING = COLUMNS.join(', ');
 
 /**
  * A table name cannot be a bound parameter — it has to be interpolated, so it has to be validated.
@@ -50,28 +50,28 @@ const RETURNING = COLUMNS.join(', ')
  */
 function assertIdentifier(name: string): string {
   if (!/^[a-z_][a-z0-9_]*$/.test(name)) {
-    throw new Error(`Unsafe SQL identifier: ${JSON.stringify(name)} (expected lowercase_snake)`)
+    throw new Error(`Unsafe SQL identifier: ${JSON.stringify(name)} (expected lowercase_snake)`);
   }
-  return name
+  return name;
 }
 
 /** How a payload crosses the driver boundary. `text` and `jsonb` disagree only on the way back. */
 interface PayloadCodec {
-  encode(payload: unknown): unknown
-  decode(value: unknown): unknown
+  encode(payload: unknown): unknown;
+  decode(value: unknown): unknown;
 }
 
 /** `payload text`: stringify in, parse out. Portable to any backend, opaque to the query planner. */
 const textPayload: PayloadCodec = {
-  encode: payload => JSON.stringify(payload),
-  decode: value => JSON.parse(String(value)) as unknown,
-}
+  encode: (payload) => JSON.stringify(payload),
+  decode: (value) => JSON.parse(String(value)) as unknown
+};
 
 /** `payload jsonb`: PG parses on the way in and hands back a value on the way out. */
 const jsonbPayload: PayloadCodec = {
-  encode: payload => JSON.stringify(payload),
-  decode: value => (typeof value === 'string' ? (JSON.parse(value) as unknown) : value),
-}
+  encode: (payload) => JSON.stringify(payload),
+  decode: (value) => (typeof value === 'string' ? (JSON.parse(value) as unknown) : value)
+};
 
 function toEnvelope(row: Record<string, unknown>, codec: PayloadCodec): EventEnvelope {
   return {
@@ -85,20 +85,20 @@ function toEnvelope(row: Record<string, unknown>, codec: PayloadCodec): EventEnv
     actor: {
       id: String(row.actor_id),
       type: String(row.actor_type) as 'human' | 'agent' | 'system',
-      model: row.actor_model ? String(row.actor_model) : null,
+      model: row.actor_model ? String(row.actor_model) : null
     },
     causationId: row.causation_id ? String(row.causation_id) : null,
     correlationId: String(row.correlation_id),
     payload: codec.decode(row.payload),
-    createdAt: String(row.created_at),
-  }
+    createdAt: String(row.created_at)
+  };
 }
 
 interface SqlStoreConfig {
-  table: string
-  codec: PayloadCodec
-  orgId: string
-  branchId: string | null
+  table: string;
+  codec: PayloadCodec;
+  orgId: string;
+  branchId: string | null;
 }
 
 /**
@@ -108,25 +108,25 @@ interface SqlStoreConfig {
  * docstring above.
  */
 function sqlStore(db: RawExecutor, config: SqlStoreConfig): OutboxStore {
-  const table = assertIdentifier(config.table)
-  const { codec, orgId, branchId } = config
+  const table = assertIdentifier(config.table);
+  const { codec, orgId, branchId } = config;
 
   /** `branch_id = $2 or (branch_id is null and $2 is null)` — a null branch means HQ, not "any". */
-  const scope = 'org_id = $1 and (branch_id = $2 or (branch_id is null and $2 is null))'
+  const scope = 'org_id = $1 and (branch_id = $2 or (branch_id is null and $2 is null))';
 
   return {
     async append(tx: RawExecutor, events: EventEnvelope[]): Promise<void> {
-      if (events.length === 0) return
+      if (events.length === 0) return;
 
-      const width = COLUMNS.length
+      const width = COLUMNS.length;
       const values = events
         .map(
           (_, i) =>
             `(${Array.from({ length: width }, (_, j) => `$${i * width + j + 1}`).join(', ')})`
         )
-        .join(', ')
+        .join(', ');
 
-      const params = events.flatMap(e => [
+      const params = events.flatMap((e) => [
         e.id,
         e.type,
         e.version,
@@ -140,10 +140,10 @@ function sqlStore(db: RawExecutor, config: SqlStoreConfig): OutboxStore {
         e.causationId,
         e.correlationId,
         codec.encode(e.payload),
-        e.createdAt,
-      ])
+        e.createdAt
+      ]);
 
-      await tx.query(`insert into ${table} (${RETURNING}) values ${values}`, params)
+      await tx.query(`insert into ${table} (${RETURNING}) values ${values}`, params);
     },
 
     async claimBatch(ticket: ClaimTicket): Promise<EventEnvelope[]> {
@@ -159,12 +159,12 @@ function sqlStore(db: RawExecutor, config: SqlStoreConfig): OutboxStore {
             and (lease_expires_at is null or lease_expires_at < $5)
           returning ${RETURNING}`,
         [orgId, branchId, ticket.drainerId, ticket.leaseExpiresAt, ticket.now]
-      )
-      return result.rows.map(row => toEnvelope(row, codec))
+      );
+      return result.rows.map((row) => toEnvelope(row, codec));
     },
 
     async markPublished(id: string): Promise<void> {
-      await db.query(`update ${table} set published = true where id = $1`, [id])
+      await db.query(`update ${table} set published = true where id = $1`, [id]);
     },
 
     async releaseClaim(ticket: ClaimTicket): Promise<void> {
@@ -176,9 +176,9 @@ function sqlStore(db: RawExecutor, config: SqlStoreConfig): OutboxStore {
         `update ${table} set claimed_by = null, lease_expires_at = null
           where claimed_by = $3 and lease_expires_at = $4 and published = false and ${scope}`,
         [orgId, branchId, ticket.drainerId, ticket.leaseExpiresAt]
-      )
-    },
-  }
+      );
+    }
+  };
 }
 
 /**
@@ -203,8 +203,8 @@ export function pgOutboxStore(
     table: opts.table ?? 'event_outbox',
     codec: textPayload,
     orgId,
-    branchId,
-  })
+    branchId
+  });
 }
 
 /**
@@ -229,8 +229,8 @@ export function journalStore(
     table: opts.table ?? 'event_log',
     codec: jsonbPayload,
     orgId,
-    branchId,
-  })
+    branchId
+  });
 }
 
 /**
@@ -276,10 +276,10 @@ export const EventOutboxDDL = `create table if not exists event_outbox (
   created_at text not null,
 
   unique (org_id, branch_id, seq)
-)`
+)`;
 
 export const EventOutboxIndexDDL = `create index if not exists idx_event_outbox_unpublished_org_branch
-  on event_outbox(published, org_id, branch_id)`
+  on event_outbox(published, org_id, branch_id)`;
 
 /**
  * DDL for an append-only journal that doubles as the outbox (Postgres/PGlite).
@@ -316,10 +316,10 @@ export const JournalDDL = `create table if not exists event_log (
   created_at text not null,
 
   unique (org_id, branch_id, seq)
-)`
+)`;
 
 export const JournalIndexDDL = [
   `create index if not exists idx_event_log_unpublished_org_branch
      on event_log(published, org_id, branch_id)`,
-  'create index if not exists idx_event_log_replay on event_log(org_id, branch_id, seq)',
-]
+  'create index if not exists idx_event_log_replay on event_log(org_id, branch_id, seq)'
+];

@@ -7,29 +7,29 @@
  * - All UI strings through Paraglide messages (seam 9)
  */
 
-import { useNavigate } from '@tanstack/react-router'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { invoiceCreateInput, type InvoiceCreateInput } from '@kongmy-stack/contract'
-import type { z } from 'zod'
-import { apiClient } from '../../lib/api'
-import { parseApiError } from '../../lib/errorMapper'
-import { useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod';
+import { type InvoiceCreateInput, invoiceCreateInput } from '@kongmy-stack/contract';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
+import { apiClient } from '../../lib/api.ts';
+import { parseApiError } from '../../lib/errorMapper.ts';
 
 // zodResolver v5 types the form by the schema INPUT (unbranded); onSubmit receives the parsed OUTPUT
-type InvoiceCreateFormInput = z.input<typeof invoiceCreateInput>
+type InvoiceCreateFormInput = z.input<typeof invoiceCreateInput>;
 
+import { Button } from '@/components/ui/button.tsx';
+import { Input } from '@/components/ui/input.tsx';
+import { Label } from '@/components/ui/label.tsx';
 // Placeholder messages - will be replaced by Paraglide at build time
-import * as m from '../../paraglide/messages.js'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import * as m from '../../paraglide/messages.js';
 
 export default function CreateInvoicePage() {
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [lineItems, setLineItems] = useState([
     {
       lineNo: 1,
@@ -39,16 +39,16 @@ export default function CreateInvoicePage() {
       unitPrice: 0,
       taxRateBps: 600, // 6%
       lineTotal: 0,
-      lineTaxAmount: 0,
-    },
-  ])
+      lineTaxAmount: 0
+    }
+  ]);
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
     setError,
-    setValue,
+    setValue
   } = useForm<InvoiceCreateFormInput, unknown, InvoiceCreateInput>({
     resolver: zodResolver(invoiceCreateInput),
     defaultValues: {
@@ -63,69 +63,69 @@ export default function CreateInvoicePage() {
       subtotal: 0,
       totalTax: 0,
       total: 0,
-      notes: '',
-    },
-  })
+      notes: ''
+    }
+  });
 
   // Mutation: Create invoice
   const createMutation = useMutation({
     mutationFn: async (data: InvoiceCreateInput) => {
-      return apiClient.invoices.create(data as Record<string, unknown>)
+      return apiClient.invoices.create(data as Record<string, unknown>);
     },
     onSuccess: async () => {
-      setToastMessage(m.invoices_create_success())
+      setToastMessage(m.invoices_create_success());
       // Invalidate list
       await queryClient.invalidateQueries({
-        queryKey: ['invoices'],
-      })
+        queryKey: ['invoices']
+      });
       // Navigate back to list after a brief delay
       setTimeout(() => {
-        navigate({ to: '/invoices' })
-      }, 1000)
+        navigate({ to: '/invoices' });
+      }, 1000);
     },
-    onError: err => {
-      const { toastMessage: msg, formErrors } = parseApiError(err)
+    onError: (err) => {
+      const { toastMessage: msg, formErrors } = parseApiError(err);
       if (msg) {
-        setToastMessage(msg)
+        setToastMessage(msg);
       }
       // Set field-level errors
       if (formErrors) {
         for (const [field, message] of Object.entries(formErrors)) {
           setError(field as keyof InvoiceCreateFormInput, {
             type: 'server',
-            message,
-          })
+            message
+          });
         }
       }
-    },
-  })
+    }
+  });
 
   const onSubmit = async (data: InvoiceCreateInput) => {
     // Derive money fields from line items (int minor units, ADR-0009)
-    const items = data.lineItems.map(li => {
-      const lineTotal = Math.round(li.quantity * li.unitPrice)
-      const lineTaxAmount = Math.round((lineTotal * li.taxRateBps) / 10_000)
-      return { ...li, lineTotal, lineTaxAmount }
-    })
-    const subtotal = items.reduce((s, li) => s + li.lineTotal, 0)
-    const totalTax = items.reduce((s, li) => s + li.lineTaxAmount, 0)
+    const items = data.lineItems.map((li) => {
+      const lineTotal = Math.round(li.quantity * li.unitPrice);
+      const lineTaxAmount = Math.round((lineTotal * li.taxRateBps) / 10_000);
+      return { ...li, lineTotal, lineTaxAmount };
+    });
+    const subtotal = items.reduce((s, li) => s + li.lineTotal, 0);
+    const totalTax = items.reduce((s, li) => s + li.lineTaxAmount, 0);
     createMutation.mutate({
       ...data,
       lineItems: items,
       subtotal,
       totalTax,
-      total: subtotal + totalTax,
-    })
-  }
+      total: subtotal + totalTax
+    });
+  };
 
   /** Keep RHF form state in sync with the local line-items UI state. */
   const syncLineItems = (updated: typeof lineItems) => {
-    setLineItems(updated)
-    setValue('lineItems', updated as InvoiceCreateFormInput['lineItems'])
-  }
+    setLineItems(updated);
+    setValue('lineItems', updated as InvoiceCreateFormInput['lineItems']);
+  };
 
   const handleAddLineItem = () => {
-    const newLineNo = (lineItems.length > 0 ? Math.max(...lineItems.map(l => l.lineNo)) : 0) + 1
+    const newLineNo = (lineItems.length > 0 ? Math.max(...lineItems.map((l) => l.lineNo)) : 0) + 1;
     const newItem = {
       lineNo: newLineNo,
       description: '',
@@ -134,15 +134,15 @@ export default function CreateInvoicePage() {
       unitPrice: 0,
       taxRateBps: 600,
       lineTotal: 0,
-      lineTaxAmount: 0,
-    }
-    syncLineItems([...lineItems, newItem])
-  }
+      lineTaxAmount: 0
+    };
+    syncLineItems([...lineItems, newItem]);
+  };
 
   const handleRemoveLineItem = (index: number) => {
-    const updated = lineItems.filter((_, i) => i !== index)
-    syncLineItems(updated)
-  }
+    const updated = lineItems.filter((_, i) => i !== index);
+    syncLineItems(updated);
+  };
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -261,10 +261,10 @@ export default function CreateInvoicePage() {
                   type="text"
                   placeholder={m.invoices_description()}
                   value={item.description}
-                  onChange={e => {
-                    const updated = [...lineItems]
-                    updated[index].description = e.target.value
-                    syncLineItems(updated)
+                  onChange={(e) => {
+                    const updated = [...lineItems];
+                    updated[index].description = e.target.value;
+                    syncLineItems(updated);
                   }}
                   className="rounded border border-gray-300 px-2 py-1 text-sm"
                   data-testid="line-item-description-input"
@@ -273,10 +273,10 @@ export default function CreateInvoicePage() {
                   type="number"
                   placeholder={m.invoices_quantity()}
                   value={item.quantity}
-                  onChange={e => {
-                    const updated = [...lineItems]
-                    updated[index].quantity = Number(e.target.value) || 0
-                    syncLineItems(updated)
+                  onChange={(e) => {
+                    const updated = [...lineItems];
+                    updated[index].quantity = Number(e.target.value) || 0;
+                    syncLineItems(updated);
                   }}
                   className="rounded border border-gray-300 px-2 py-1 text-sm"
                   data-testid="line-item-quantity-input"
@@ -285,10 +285,10 @@ export default function CreateInvoicePage() {
                   type="number"
                   placeholder={m.invoices_unit_price()}
                   value={item.unitPrice}
-                  onChange={e => {
-                    const updated = [...lineItems]
-                    updated[index].unitPrice = Number(e.target.value) || 0
-                    syncLineItems(updated)
+                  onChange={(e) => {
+                    const updated = [...lineItems];
+                    updated[index].unitPrice = Number(e.target.value) || 0;
+                    syncLineItems(updated);
                   }}
                   className="rounded border border-gray-300 px-2 py-1 text-sm"
                   data-testid="line-item-price-input"
@@ -349,5 +349,5 @@ export default function CreateInvoicePage() {
         </div>
       </form>
     </div>
-  )
+  );
 }

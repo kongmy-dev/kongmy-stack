@@ -17,16 +17,16 @@
  *   });
  */
 
-import { ForbiddenError } from '@kongmy-stack/core'
-import type { AppBindings } from '../main.js'
-import { generateId, getRawExecutor } from '@kongmy-stack/db'
+import { ForbiddenError } from '@kongmy-stack/core';
+import { generateId, getRawExecutor } from '@kongmy-stack/db';
+import type { AppBindings } from '../main.ts';
 
 export type ImpersonationContext = AppBindings['Variables'] & {
   impersonatedBy: {
-    userId: string
-    userRoles: string[]
-  }
-}
+    userId: string;
+    userRoles: string[];
+  };
+};
 
 /**
  * Impersonate another user, with audit trail.
@@ -43,12 +43,12 @@ export async function impersonate(
 ): Promise<ImpersonationContext> {
   // Check permission
   if (!ctx.authz.can('user:impersonate')) {
-    throw new ForbiddenError('Permission denied: user:impersonate')
+    throw new ForbiddenError('Permission denied: user:impersonate');
   }
 
   // Write audit BEFORE switching identity (ADR-0010)
-  const auditId = generateId('audit')
-  const rawDb = getRawExecutor(ctx.db)
+  const auditId = generateId('audit');
+  const rawDb = getRawExecutor(ctx.db);
 
   await rawDb.query(
     `INSERT INTO audit_log (audit_id, organization_id, user_id, action, resource_type, resource_id, autonomy_level, created_at, details)
@@ -62,22 +62,22 @@ export async function impersonate(
       targetUserId,
       'auto',
       new Date().toISOString(),
-      JSON.stringify({ targetUserId }),
+      JSON.stringify({ targetUserId })
     ]
-  )
+  );
 
   // Create new context with swapped user
   const newCtx = {
     ...ctx,
     user: {
       id: targetUserId,
-      roles: [], // In a real impl, fetch target user's roles from db
+      roles: [] // In a real impl, fetch target user's roles from db
     },
     impersonatedBy: {
       userId: ctx.user.id,
-      userRoles: ctx.user.roles,
-    },
-  } as ImpersonationContext
+      userRoles: ctx.user.roles
+    }
+  } as ImpersonationContext;
 
-  return newCtx
+  return newCtx;
 }

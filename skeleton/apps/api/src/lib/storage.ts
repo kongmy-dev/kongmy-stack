@@ -13,12 +13,12 @@
  * FileRef scalar from packages/contract.
  */
 
-import type { FileRef } from '@kongmy-stack/contract'
+import type { FileRef } from '@kongmy-stack/contract';
 
 export interface UploadUrlInfo {
-  url: string
-  fileRef: FileRef
-  expiresAt: string // ISO-8601 UTC
+  url: string;
+  fileRef: FileRef;
+  expiresAt: string; // ISO-8601 UTC
 }
 
 export interface StorageAdapter {
@@ -27,33 +27,33 @@ export interface StorageAdapter {
    * Returns the URL, a FileRef for storage metadata, and expiration time.
    */
   createUploadUrl(input: {
-    organizationId: string
-    fileName: string
-    mimeType: string
-    sizeBytes: number
-  }): Promise<UploadUrlInfo>
+    organizationId: string;
+    fileName: string;
+    mimeType: string;
+    sizeBytes: number;
+  }): Promise<UploadUrlInfo>;
 
   /**
    * Create a presigned download URL for an existing file.
    * Valid for limited time; links are single-use per storage backend semantics.
    */
-  createDownloadUrl(fileRef: FileRef): Promise<string>
+  createDownloadUrl(fileRef: FileRef): Promise<string>;
 
   /**
    * Delete a file by its FileRef.
    */
-  delete(fileRef: FileRef): Promise<void>
+  delete(fileRef: FileRef): Promise<void>;
 
   /**
    * Get stored bytes for a file (for tests / round-trip verification).
    * Returns null if not found.
    */
-  getBytes(fileRef: FileRef): Promise<Buffer | null>
+  getBytes(fileRef: FileRef): Promise<Buffer | null>;
 
   /**
    * Clear all files (for test isolation).
    */
-  clear(): void
+  clear(): void;
 }
 
 /**
@@ -62,48 +62,48 @@ export interface StorageAdapter {
  * Used during development and in tests.
  */
 export function inMemoryStorage(): StorageAdapter & {
-  _storeBytes(fileRef: FileRef, bytes: Buffer): void
+  _storeBytes(fileRef: FileRef, bytes: Buffer): void;
 } {
-  const files: Map<string, Buffer> = new Map()
+  const files: Map<string, Buffer> = new Map();
 
   return {
     async createUploadUrl(input) {
       // Generate a fake key (in reality, would be UUID or unique per backend)
-      const key = `${input.organizationId}/${Date.now()}_${Math.random().toString(36).substring(7)}/${input.fileName}`
+      const key = `${input.organizationId}/${Date.now()}_${Math.random().toString(36).substring(7)}/${input.fileName}`;
       const fileRef: FileRef = {
         key,
         mime: input.mimeType,
         size: input.sizeBytes,
-        name: input.fileName,
-      }
+        name: input.fileName
+      };
 
       // Presigned URL is fake but includes the key for testing
-      const url = `http://localhost:3000/upload/${key}`
-      const expiresAt = new Date(Date.now() + 3600000).toISOString() // 1 hour from now
+      const url = `http://localhost:3000/upload/${key}`;
+      const expiresAt = new Date(Date.now() + 3600000).toISOString(); // 1 hour from now
 
       return {
         url,
         fileRef,
-        expiresAt,
-      }
+        expiresAt
+      };
     },
 
     async createDownloadUrl(fileRef) {
       // In real impl, would generate a presigned URL from storage backend
       // For tests, just return a download URL that references the key
-      return `http://localhost:3000/download/${fileRef.key}`
+      return `http://localhost:3000/download/${fileRef.key}`;
     },
 
     async delete(fileRef) {
-      files.delete(fileRef.key)
+      files.delete(fileRef.key);
     },
 
     async getBytes(fileRef) {
-      return files.get(fileRef.key) || null
+      return files.get(fileRef.key) || null;
     },
 
     clear() {
-      files.clear()
+      files.clear();
     },
 
     /**
@@ -111,7 +111,7 @@ export function inMemoryStorage(): StorageAdapter & {
      * Exposed for testing round-trip: upload → store → download.
      */
     _storeBytes(fileRef: FileRef, bytes: Buffer) {
-      files.set(fileRef.key, bytes)
-    },
-  }
+      files.set(fileRef.key, bytes);
+    }
+  };
 }
