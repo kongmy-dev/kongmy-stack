@@ -22,19 +22,19 @@
  * - Scheduler stability: pg-boss background maintenance is transparent
  *
  * @see docs/adr/0012-queue-pglite-lane.md
- * @see spikes/a-pgboss-pglite/conformance/ (test suite model)
+ * @see tests/conformance.test.ts
  */
 
 import { PgBoss, fromPglite } from 'pg-boss'
-import type { SendOptions, SchedulingOptions, JobWithMetadata } from 'pg-boss'
+import type { JobWithMetadata, SchedulingOptions, SendOptions } from 'pg-boss'
 import type {
-  Queue,
-  JobPayload,
+  EnqueueOptions,
   Job,
   JobHandler,
-  EnqueueOptions,
-  WorkOptions,
+  JobPayload,
+  Queue,
   ScheduleOptions,
+  WorkOptions,
 } from './queue.js'
 
 /**
@@ -100,9 +100,6 @@ export async function pgbossQueue(
   const boss = new PgBoss(bossConfig as unknown as ConstructorParameters<typeof PgBoss>[0])
   await boss.start()
 
-  // Track active subscriptions for unsubscribe
-  const subscriptions = new Map<string, string>() // queueName -> subscriptionId
-
   // Implement Queue interface
   return {
     async enqueue<T extends JobPayload = JobPayload>(
@@ -110,20 +107,17 @@ export async function pgbossQueue(
       payload: T,
       options?: EnqueueOptions
     ): Promise<string> {
-      // pg-boss v10+ semantics (verified empirically — jobs arrived with
-      // retry_limit=0 when retry options rode the send): retry policy is a
-      // QUEUE-level setting, not a send option. So retry options are applied
-      // via createQueue/updateQueue; only startAfter/priority ride the send.
+      // Retry policy rides the send, per job. createQueue is ON CONFLICT DO NOTHING, so a queue
+      // policy set there is ignored whenever work() or an earlier send created the queue first,
+      // and every job silently gets pg-boss's default of 2 retries.
       // Units: pg-boss retryDelay and numeric startAfter are SECONDS.
-      const queueOptions: { retryLimit?: number; retryDelay?: number } = {}
+      const sendOptions: Partial<SendOptions> = {}
       if (options?.retryLimit !== undefined) {
-        queueOptions.retryLimit = options.retryLimit
+        sendOptions.retryLimit = options.retryLimit
       }
       if (options?.retryDelay !== undefined) {
-        queueOptions.retryDelay = options.retryDelay
+        sendOptions.retryDelay = options.retryDelay
       }
-
-      const sendOptions: Partial<SendOptions> = {}
       if (options?.startAfter !== undefined) {
         // number = delay in seconds; ISO string = absolute time (pass as Date)
         sendOptions.startAfter =
@@ -133,19 +127,8 @@ export async function pgbossQueue(
         sendOptions.priority = options.priority
       }
 
-      // Create the queue with its retry policy; if it already exists and a
-      // policy was requested, update it so the policy actually applies.
-      try {
-        await boss.createQueue(name, queueOptions)
-      } catch {
-        if (Object.keys(queueOptions).length > 0) {
-          try {
-            await boss.updateQueue(name, queueOptions)
-          } catch {
-            // queue exists with a fixed policy; proceed with existing policy
-          }
-        }
-      }
+      // Idempotent; an error here is real (pg-boss rejects a name with a colon, for one).
+      await boss.createQueue(name)
 
       // Enqueue and return job ID (per spike: boss.send signature)
       const jobId = await boss.send(name, payload, sendOptions)
@@ -160,12 +143,7 @@ export async function pgbossQueue(
       handler: JobHandler<T>,
       options?: WorkOptions
     ): Promise<string> {
-      // Create queue if it doesn't exist
-      try {
-        await boss.createQueue(name)
-      } catch {
-        // Queue may already exist; ignore
-      }
+      await boss.createQueue(name)
 
       // pg-boss takes polling as seconds and rejects anything under 500ms. Reject a too-fast
       // interval here rather than letting it be silently ignored or clamped: an option the caller
@@ -208,7 +186,7 @@ export async function pgbossQueue(
       // reading only [0] would mark the rest done without ever running them — verified: batchSize 5
       // delivered 1 job to the handler and completed all 5. That made `batchSize: 1` the only thing
       // standing between this wrapper and silent job loss.
-      void boss.work(name, workOptions, async (pgbossJobs: JobWithMetadata<T>[]) => {
+      return boss.work(name, workOptions, async (pgbossJobs: JobWithMetadata<T>[]) => {
         for (const pgbossJob of pgbossJobs) {
           const job: Job<T> = {
             id: pgbossJob.id,
@@ -224,11 +202,6 @@ export async function pgbossQueue(
           await handler(job)
         }
       })
-
-      // Return a generated subscription ID (work() doesn't return one in pg-boss)
-      const subscriptionId = `${name}_${Date.now()}`
-      subscriptions.set(name, subscriptionId)
-      return subscriptionId
     },
 
     async unsubscribe(name: string): Promise<void> {
@@ -237,7 +210,6 @@ export async function pgbossQueue(
       } catch {
         // Silently ignore if already unsubscribed
       }
-      subscriptions.delete(name)
     },
 
     async schedule<T extends JobPayload = JobPayload>(
@@ -245,12 +217,7 @@ export async function pgbossQueue(
       payload: T,
       options: ScheduleOptions
     ): Promise<string> {
-      // Create queue if it doesn't exist
-      try {
-        await boss.createQueue(name)
-      } catch {
-        // Queue may already exist; ignore
-      }
+      await boss.createQueue(name)
 
       // Build schedule options - pg-boss supports cronPattern
       const scheduleOptions: Record<string, unknown> = {
@@ -284,15 +251,8 @@ export async function pgbossQueue(
     },
 
     async stop(): Promise<void> {
-      // Unsubscribe all workers
-      for (const name of subscriptions.keys()) {
-        try {
-          await boss.offWork(name)
-        } catch {
-          // Ignore errors during shutdown
-        }
-      }
-      subscriptions.clear()
+      // No offWork() first: it waits for the active handler with no timeout, so one stuck job
+      // hung shutdown forever. boss.stop() takes workers off itself and bounds the wait.
 
       // Fully drain before returning: without wait:true, pg-boss's poll loop
       // can fire after PGlite teardown — an async error AFTER the test run,
