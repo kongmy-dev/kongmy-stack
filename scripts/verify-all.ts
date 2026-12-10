@@ -129,7 +129,12 @@ async function checkModulesBiome(subcommand: "format" | "lint"): Promise<boolean
     return false;
   }
 
-  const proc = spawn([biome, subcommand, "."], { cwd: "modules", stdout: "pipe", stderr: "pipe" });
+  const biomeArgs = subcommand === "format" ? ["format"] : ["check"];
+  const proc = spawn([biome, ...biomeArgs, "--error-on-warnings", "."], {
+    cwd: "modules",
+    stdout: "pipe",
+    stderr: "pipe",
+  });
   if ((await proc.exited) === 0) {
     console.log(`✓ modules ${subcommand}\n`);
     return true;
