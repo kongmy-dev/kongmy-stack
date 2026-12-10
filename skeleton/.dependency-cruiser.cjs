@@ -48,7 +48,7 @@ module.exports = {
         path: '^packages/core/src'
       },
       to: {
-        path: '^(packages/db|node_modules/hono)'
+        path: '^packages/db|(^|/)node_modules/hono/'
       }
     },
     {
@@ -59,7 +59,7 @@ module.exports = {
         path: '^packages/db/src'
       },
       to: {
-        path: '^(apps|node_modules/hono)'
+        path: '^apps|(^|/)node_modules/hono/'
       }
     },
     {
@@ -81,12 +81,12 @@ module.exports = {
         path: '^apps/api/src/services'
       },
       to: {
-        path: '^node_modules/hono'
+        path: '(^|/)node_modules/hono/'
       }
     }
   ],
   options: {
     doNotFollow: 'node_modules',
-    includeOnly: '^(packages|apps|scripts|\\.)'
+    includeOnly: '^(packages|apps|scripts|\\.)|(^|/)node_modules/hono/'
   }
 };
