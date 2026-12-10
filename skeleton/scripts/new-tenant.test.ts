@@ -8,7 +8,7 @@
  */
 
 import { beforeAll, describe, expect, it } from 'bun:test';
-import { createInMemoryAdapter } from '@kongmy-stack/db';
+import { createInMemoryAdapter } from '../packages/db/src/index.ts';
 import { createTenant } from './new-tenant.ts';
 
 describe('New-Tenant Idempotency (Same Adapter)', () => {

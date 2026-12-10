@@ -1,11 +1,4 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": {
-    "paths": {
-      "@kongmy-stack/contract": ["./packages/contract/src"],
-      "@kongmy-stack/core": ["./packages/core/src"],
-      "@kongmy-stack/db": ["./packages/db/src"]
-    }
-  },
   "include": ["scripts", "acceptance"]
 }

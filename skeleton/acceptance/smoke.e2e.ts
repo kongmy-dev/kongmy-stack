@@ -55,6 +55,9 @@ async function loginAs(page: Page, email: string, password: string): Promise<str
   }
 
   const sessionCookie = setCookieHeader.split(';')[0];
+  if (!sessionCookie) {
+    throw new Error('Empty set-cookie header');
+  }
 
   await page.context().addCookies([
     {

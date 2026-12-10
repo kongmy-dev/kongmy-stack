@@ -15,7 +15,7 @@
  *   - One membership per user
  */
 
-// Note: DbInstance type from @kongmy-stack/db not imported due to type-check scope
+// Note: DbInstance type from the db package is not imported due to type-check scope
 // This file is only loaded at runtime via dynamic import. The executor shape is therefore
 // declared structurally here rather than imported — same reason, kept deliberately narrow
 // to what this script actually calls.
@@ -236,8 +236,7 @@ export async function seedDev(
 
 // CLI: run directly
 if (import.meta.main) {
-  // @ts-expect-error - import only used at runtime via CLI, not type-checked
-  const { createInMemoryAdapter } = await import('@kongmy-stack/db');
+  const { createInMemoryAdapter } = await import('../packages/db/src/index.ts');
   const db = await createInMemoryAdapter();
   await seedDev(db);
   console.log('Seed complete');

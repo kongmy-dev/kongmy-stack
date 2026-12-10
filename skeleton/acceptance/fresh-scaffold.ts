@@ -107,8 +107,7 @@ async function main() {
 
   let allPass = true;
 
-  for (let i = 0; i < steps.length; i++) {
-    const step = steps[i];
+  for (const [i, step] of steps.entries()) {
     process.stdout.write(`[${i + 2}/7] ${step.name}... `);
 
     try {

@@ -19,7 +19,7 @@
  * Output: { organizationId, organizationName, branchId, roles, created: true|false }
  */
 
-import { type DbInstance, getRawExecutor } from '@kongmy-stack/db';
+import { type DbInstance, getRawExecutor } from '../packages/db/src/index.ts';
 
 const generateId = (prefix: string) => `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
 const now = new Date().toISOString();
@@ -31,9 +31,8 @@ const now = new Date().toISOString();
 async function resolveDatabase(): Promise<{ db: DbInstance; isInMemory: boolean }> {
   const databaseUrl = process.env.DATABASE_URL || 'file::memory:';
 
-  // @ts-expect-error - runtime imports
   const { createInMemoryAdapter, createPGliteAdapterWithFile, createPostgresAdapter } =
-    await import('@kongmy-stack/db');
+    await import('../packages/db/src/index.ts');
 
   if (databaseUrl === 'file::memory:' || !databaseUrl) {
     console.warn('⚠️  DATABASE_URL not set; using in-memory adapter (data will be lost on exit)');
@@ -135,14 +134,14 @@ export async function createTenant(
     const orgId = existingOrg.org_id;
 
     // Fetch branch
-    const branchQuery = await executor.query(
+    const branchQuery = await executor.query<{ branch_id: string }>(
       'SELECT branch_id FROM branches WHERE organization_id = $1 AND code = $2 LIMIT 1',
       [orgId, branchName.toUpperCase()]
     );
     const branchId = branchQuery?.rows?.[0]?.branch_id || generateId('branch');
 
     // Fetch roles
-    const rolesQuery = await executor.query(
+    const rolesQuery = await executor.query<{ role_id: string; name: string }>(
       'SELECT role_id, name FROM roles WHERE organization_id = $1',
       [orgId]
     );
@@ -230,8 +229,8 @@ export async function createTenant(
 
 // CLI entry point
 if (import.meta.main) {
-  const args = process.argv.slice(2);
-  if (args.length === 0) {
+  const orgName = process.argv[2];
+  if (orgName === undefined) {
     console.error('Usage: bun scripts/new-tenant.ts <org-name>');
     console.error("Example: bun scripts/new-tenant.ts 'Acme Corp'");
     console.error('');
@@ -239,8 +238,6 @@ if (import.meta.main) {
     console.error("  DATABASE_URL='file:./dev.db' bun scripts/new-tenant.ts 'Acme Corp'");
     process.exit(1);
   }
-
-  const orgName = args[0];
 
   try {
     const { db, isInMemory } = await resolveDatabase();

@@ -129,24 +129,13 @@ rm -rf node_modules/.vite apps/web/node_modules/.vite
 bun install
 ```
 
-### TypeScript Path Aliases
+### Workspace packages resolve through `node_modules`
 
-The root `tsconfig.json` defines paths for all packages:
+There are no `paths` aliases for `@kongmy-stack/*` (and no `baseUrl`, deprecated in TypeScript 6). Each app lists
+the packages it uses as `workspace:*` dependencies, and the package's `exports` map points at `src/index.ts`.
+Root `scripts/` import package sources by relative path.
 
-```json
-{
-  "compilerOptions": {
-    "paths": {
-      "@kongmy-stack/contract": ["packages/contract/dist"],
-      "@kongmy-stack/core": ["packages/core/dist"],
-      "@kongmy-stack/db": ["packages/db/dist"],
-      "@kongmy-stack/money": ["packages/money/dist"]
-    }
-  }
-}
-```
-
-If you add a module, update `tsconfig.json` and ensure the package is in workspaces.
+If you add a module, put it in `workspaces` and add it as a `workspace:*` dependency of every app that imports it.
 
 ### Dependency Versions
 

@@ -7,6 +7,7 @@
 
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { createApp, env } from '../apps/api/src/main.ts';
 import { createInMemoryAdapter } from '../packages/db/src/index.ts';
 
@@ -39,7 +40,7 @@ async function generateClient() {
     console.log('Generating TypeScript types...');
     const openapiTS = await import('openapi-typescript');
 
-    const output = await openapiTS.default(spec);
+    const output = await openapiTS.default(pathToFileURL(specPath));
     const typesPath = path.join(outputDir, 'api-types.ts');
     await fs.writeFile(typesPath, output);
     console.log(`Generated TypeScript client types at ${typesPath}`);
