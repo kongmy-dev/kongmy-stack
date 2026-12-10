@@ -137,13 +137,13 @@ export async function seedDev(
 
   const adminPassword = await Bun.password.hash('dev-admin-password', {
     algorithm: 'argon2id',
-    memoryCost: 4,
+    memoryCost: 8,
     timeCost: 3,
   })
 
   const clerkPassword = await Bun.password.hash('dev-clerk-password', {
     algorithm: 'argon2id',
-    memoryCost: 4,
+    memoryCost: 8,
     timeCost: 3,
   })
 
