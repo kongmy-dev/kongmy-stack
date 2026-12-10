@@ -7,10 +7,10 @@
  * Run with: bun test db.test.ts
  */
 
-import { describe, it, expect, beforeEach } from 'bun:test'
-import { createInMemoryAdapter, type DbInstance } from './adapters/in-memory'
+import { beforeEach, describe, expect, it } from 'bun:test'
+import { type DbInstance, createInMemoryAdapter } from './adapters/in-memory'
+import { type RawExecutor, allocateSequenceNumber, formatDocumentNumber } from './helpers'
 import { invoiceRepo } from './repos'
-import { allocateSequenceNumber, formatDocumentNumber, type RawExecutor } from './helpers'
 import { assertEntityInScope } from './with-scope'
 import type { TenantScope } from './with-scope'
 
@@ -84,6 +84,30 @@ describe('Invoice Repository', () => {
 
     const secondPage = await invoiceRepo.list(db, testOrg, { limit: 2, offset: 2 })
     expect(secondPage.items).toHaveLength(2)
+  })
+
+  it('pages rows that share created_at in one stable order', async () => {
+    const created: string[] = []
+    for (let i = 1; i <= 5; i++) {
+      const invoice = await invoiceRepo.create(db, testOrg, {
+        branchId: testOrg.branch,
+        invoiceNumber: `INV-2026-0001${i}`,
+        customerName: `Customer ${i}`,
+        issuedDate: '2026-01-15',
+        dueDate: '2026-02-15',
+        amount: i * 10000,
+      })
+      created.push(invoice.inv_id)
+    }
+    const executor = (db as DbInstance & { rawDb: RawExecutor }).rawDb
+    await executor.query('UPDATE invoices SET created_at = $1', ['2026-01-15T00:00:00.000Z'])
+
+    const paged: string[] = []
+    for (let offset = 0; offset < 5; offset += 2) {
+      const page = await invoiceRepo.list(db, testOrg, { limit: 2, offset })
+      paged.push(...page.items.map(item => item.inv_id))
+    }
+    expect(paged).toEqual([...created].sort().reverse())
   })
 
   it('updates an invoice', async () => {

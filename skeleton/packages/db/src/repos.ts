@@ -14,10 +14,10 @@
  *   const fetched = await invoiceRepo.getById(db, { org, branch }, id);
  */
 
+import type { DbInstance } from './adapters/in-memory'
+import { type RawExecutor, generateId, getCurrentTimestamp, getRawExecutor } from './helpers'
 import type { TenantScope } from './with-scope'
 import { assertEntityInScope } from './with-scope'
-import { generateId, getCurrentTimestamp, getRawExecutor, type RawExecutor } from './helpers'
-import type { DbInstance } from './adapters/in-memory'
 
 export interface Invoice {
   inv_id: string
@@ -155,7 +155,7 @@ export const invoiceRepo = {
       `
       SELECT * FROM invoices
       WHERE organization_id = $1 AND branch_id = $2
-      ORDER BY created_at DESC
+      ORDER BY created_at DESC, inv_id DESC
       LIMIT $3 OFFSET $4
     `,
       [scope.org, scope.branch, limit, offset]
