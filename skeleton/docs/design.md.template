@@ -1,0 +1,32 @@
+# Design Direction
+
+Concise, opinionated visual and interaction rules for autonomous UI work. Pair with the project's CSS `@theme` tokens and UX rules.
+
+## 1. Aesthetic Stance
+- **Operational clarity over dashboard theatre:** Open working surfaces, crisp visual hierarchy, no decorative KPI banners or filler cards.
+- **View and Edit share geometry:** Toggling into edit mode keeps the same column rhythm and anchor points rather than jumping to an unrelated form layout.
+
+## 2. Layout & Spatial Grammar
+- **Breakpoints:** Verify at desktop (`1440×900`), compact/split (`900×800`), and phone (`390×844`). Zero horizontal overflow on the document and inside every open dialog/sheet.
+- **Sticky chrome:** Keep action toolbars and edit Save/Cancel footers sticky with matching `scroll-padding` so focused inputs never hide underneath.
+- **Sheets vs dialogs:** Use side sheets for detail inspection and editing; reserve centered dialogs for short confirmations.
+
+## 3. Typography, Colour Tokens & Hierarchy
+- **Semantic tokens only:** Use only project `@theme` colour, type, and radius tokens — never raw `#hex`, `[Npx]`, or default Tailwind palette utilities.
+- **Tabular figures:** Apply `tabular-nums` to every table cell, total, price, quantity, and count. Format all numbers and dates through the shared `format` helper.
+- **Restrained chrome, high-signal accents:** Keep surfaces neutral; reserve brand and status colours for primary actions, warnings, and role-specific callouts.
+
+## 4. Components & States
+- **Domain-native visualisations:** Represent real operational state (fill levels, step progress, parallel tracks) directly rather than burying it in generic key-value tables.
+- **Honest empty states:** Differentiate past vs future and viewer vs editor permissions; hide empty lanes on narrow viewports instead of printing dead `—` rows.
+- **Non-disabling forms:** Keep submit actions clickable and surface inline field validation rather than silently disabling buttons.
+
+## 5. Voice & Copy
+- Plain, active operational language. Use literal domain nouns, explicit actor names, and cause-and-effect error messages.
+
+## 6. Anti-Patterns to Reject
+- Wrapping full-bleed operational canvases in nested SaaS cards.
+- Default Tailwind palette colours (`bg-slate-*`, `text-emerald-*`) or arbitrary `[Npx]` sizes.
+- Unformatted floats (`Number(x).toFixed(2)`) or non-tabular figures in aligned columns.
+- Dead placeholder rows (`—`) stacking vertically on 390px screens.
+- Unlabeled icon buttons or focus traps behind sticky headers/footers.
