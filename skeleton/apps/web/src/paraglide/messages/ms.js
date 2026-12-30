@@ -504,3 +504,43 @@ export const invoices_number_placeholder = () => `INV-001`
  */
 /* @__NO_SIDE_EFFECTS__ */
 export const invoices_notes_placeholder = () => `Nota tambahan...`
+
+
+/**
+ * 
+ * @returns {string}
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export const app_footer = () => `Sistem templat kongmy-stack`
+
+
+/**
+ * 
+ * @returns {string}
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export const auth_login_title = () => `Log Masuk`
+
+
+/**
+ * 
+ * @returns {string}
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export const auth_dev_credentials = () => `Bukti Kelayakan Pembangunan:`
+
+
+/**
+ * 
+ * @returns {string}
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export const auth_dev_admin = () => `Admin: admin@dev.local / dev-admin-password`
+
+
+/**
+ * 
+ * @returns {string}
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export const auth_dev_clerk = () => `Kerani: clerk@dev.local / dev-clerk-password`

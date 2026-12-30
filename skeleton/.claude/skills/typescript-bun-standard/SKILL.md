@@ -40,6 +40,12 @@ Older files break rules this standard sets. Copy the rule, not the neighbouring 
 2. **Find the existing one.** A helper, schema, formatter or rule that already
    exists is used, not written again. Two implementations of one thing is a finding.
 3. **Name the data first**, from how the caller uses it; then the type; then the code.
+4. **Finish vertical slices.** Complete one slice end-to-end (migration, backend,
+   UI, tests, docs) and exercise it live before starting the next. Never batch many
+   steps before running end-to-end verification.
+5. **Migrations cover live state, not just DDL.** When a schema, slug, status or
+   JSON payload changes on a database with real rows, migrate existing rows and
+   in-flight jobs in the same migration.
 
 ## Toolchain — `references/toolchain.md`
 
@@ -151,6 +157,10 @@ Older files break rules this standard sets. Copy the rule, not the neighbouring 
 - **E6 · Logs are structured and clean.** One logger with a request id; no
   `console.*` outside CLI scripts; never a password, token, key, session id,
   cookie or request body. *Caught by:* review.
+- **E7 · LLM-facing tool outputs carry guardrails.** When a tool is called by an
+  agent, return structured next-step constraints, conflict cross-references and
+  starvation guards in the payload rather than relying only on prompt instructions.
+  *Caught by:* test, review.
 
 ## Env and config — `references/env-and-config.md`
 
@@ -177,6 +187,14 @@ Older files break rules this standard sets. Copy the rule, not the neighbouring 
   *Caught by:* review.
 - **Q3 · A suite whose dependency is missing fails, it does not skip.** A green run
   that did no work is worse than a red one. *Caught by:* hook.
+- **Q4 · Never game a gate.** A gate covers the whole target surface and proves the
+  real invariant at runtime (for example, calling every route cross-tenant or
+  planting a violation to prove a lint/AST check fires) — never a grep check or a
+  file list scoped only to what you edited. *Caught by:* test, review.
+- **Q5 · Test guards against realistic false positives and local formats.**
+  Validators for IDs, cards, money, dates or PII test checksums, non-matching
+  numbers, local languages/punctuation and diff-only edits on existing records.
+  *Caught by:* test.
 
 ## After you write
 

@@ -84,7 +84,7 @@ export default function RootLayout() {
       </main>
 
       <footer className="border-t border-gray-200 bg-gray-50 px-6 py-4 text-center text-sm text-gray-600">
-        <p>kongmy-stack template system · T6 web app</p>
+        <p>{m.app_footer()}</p>
       </footer>
     </div>
   )

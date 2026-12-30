@@ -21,7 +21,7 @@ import {
   ValidationError,
   httpStatusFromError,
 } from '@kongmy-stack/core'
-import type { DbInstance } from '@kongmy-stack/db'
+import { ScopeViolationError, type DbInstance } from '@kongmy-stack/db'
 import { routes } from './routes/index.js'
 import { registerAuth } from './routes/auth.js'
 import { registerRealtime } from './routes/realtime.js'
@@ -101,6 +101,28 @@ function errorHandler(err: Error, ctx: Context<AppBindings>) {
   const traceId = trace?.traceId || 'unknown'
   const spanId = trace?.spanId || 'unknown'
   const logger = ctx.get?.('logger')
+
+  if (err instanceof ScopeViolationError) {
+    const response = {
+      error: {
+        code: 'FORBIDDEN',
+        message: 'Access denied',
+      },
+      requestId,
+      traceId,
+    }
+    logger?.error?.('request_error', {
+      code: 'FORBIDDEN',
+      status: 403,
+      message: err.message,
+      path: ctx.req.path,
+      method: ctx.req.method,
+      requestId,
+      traceId,
+      spanId,
+    })
+    return ctx.json(response, 403)
+  }
 
   if (isAppError(err)) {
     const status = httpStatusFromError(err)

@@ -55,7 +55,7 @@ export default function LoginPage() {
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-50">
       <div className="w-full max-w-md p-8 bg-white rounded-lg shadow">
-        <h1 className="text-2xl font-bold mb-6 text-center">Login</h1>
+        <h1 className="text-2xl font-bold mb-6 text-center">{m.auth_login_title()}</h1>
 
         {error && (
           <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
@@ -94,9 +94,9 @@ export default function LoginPage() {
         </form>
 
         <div className="mt-6 p-4 bg-blue-50 rounded text-sm text-gray-700">
-          <p className="font-semibold mb-2">Dev Credentials:</p>
-          <p>Admin: admin@dev.local / dev-admin-password</p>
-          <p>Clerk: clerk@dev.local / dev-clerk-password</p>
+          <p className="font-semibold mb-2">{m.auth_dev_credentials()}</p>
+          <p>{m.auth_dev_admin()}</p>
+          <p>{m.auth_dev_clerk()}</p>
         </div>
       </div>
     </div>

@@ -11,6 +11,7 @@ import {
   redirect,
 } from '@tanstack/react-router'
 import { LocaleProvider } from './contexts/localeContext'
+import * as m from './paraglide/messages.js'
 import RootLayout from './routes/__root'
 
 // Lazy load route components
@@ -41,7 +42,7 @@ const loginRoute = new Route({
   getParentRoute: () => rootRoute,
   path: '/login',
   component: () => (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<div>{m.common_loading()}</div>}>
       <LoginPage />
     </Suspense>
   ),
@@ -64,7 +65,7 @@ const invoicesIndexRoute = new Route({
     }
   },
   component: () => (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<div>{m.common_loading()}</div>}>
       <InvoiceListPage />
     </Suspense>
   ),
@@ -80,7 +81,7 @@ const invoicesCreateRoute = new Route({
     }
   },
   component: () => (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<div>{m.common_loading()}</div>}>
       <CreateInvoicePage />
     </Suspense>
   ),
@@ -96,7 +97,7 @@ const invoicesEditRoute = new Route({
     }
   },
   component: () => (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<div>{m.common_loading()}</div>}>
       <EditInvoicePage />
     </Suspense>
   ),
@@ -111,7 +112,7 @@ const routeTree = rootRoute.addChildren([
 // Create router
 const router = createRouter({
   routeTree,
-  defaultNotFoundComponent: () => <div>Not found</div>,
+  defaultNotFoundComponent: () => <div>{m.errors_not_found()}</div>,
 })
 
 // Create query client

@@ -60,5 +60,10 @@
   "errors_business_rule_violation": "Pelanggaran peraturan bisnes",
   "invoices_customer_name_placeholder": "Syarikat Acme",
   "invoices_number_placeholder": "INV-001",
-  "invoices_notes_placeholder": "Nota tambahan..."
+  "invoices_notes_placeholder": "Nota tambahan...",
+  "app_footer": "Sistem templat kongmy-stack",
+  "auth_login_title": "Log Masuk",
+  "auth_dev_credentials": "Bukti Kelayakan Pembangunan:",
+  "auth_dev_admin": "Admin: admin@dev.local / dev-admin-password",
+  "auth_dev_clerk": "Kerani: clerk@dev.local / dev-clerk-password"
 }

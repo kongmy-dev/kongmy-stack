@@ -1,110 +1,135 @@
-/**
- * Hardcoded strings gate — i18n enforcement (Seam 9)
- *
- * Scans every route and feature file for JSX text-node lines that are plain
- * natural language instead of a Paraglide `m.*()` lookup. FAILS the suite when
- * one is found. Allowlists only genuine brand strings and technical constants.
- *
- * Patterns caught:
- * - Whole-line text nodes: `<h1>Invoice</h1>` → literal text "Invoice"
- * - Inline >Text< nodes: `<button>Create</button>`
- * - User-facing attributes: `label="Save"`, `title="Delete"`, `alt="..."`, `aria-label="..."`
- *
- * Run with: bun test hardcoded-strings.test.ts
- */
-
-import { describe, test, expect } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import ts from 'typescript'
 
-const ROUTES_DIR = resolve(import.meta.dir, '..', 'routes')
-const FEATURES_DIR = resolve(import.meta.dir, '..', 'features')
+const WEB_SRC = resolve(import.meta.dir, '..')
+const IGNORED_DIRS = new Set(['__tests__', 'paraglide', 'generated', 'ui'])
 const ALLOWLIST = new Set(['kongmy-stack', 'KONGMY'])
+const VISIBLE_ATTRIBUTE = /^(?:title|alt|placeholder|aria-label|aria-description|label|\w+Label)$/
+const LETTER = /\p{Ll}|\p{Script=Han}/u
+const WORD_CHAR = /\p{L}/u
 
-function tsxFiles(dir: string): string[] {
+function collectSourceFiles(dir: string): string[] {
   const files: string[] = []
-  try {
-    const entries = readdirSync(dir, { withFileTypes: true })
-    for (const entry of entries) {
-      const full = join(dir, entry.name)
-      if (entry.isDirectory()) {
-        files.push(...tsxFiles(full))
-      } else if (entry.name.endsWith('.tsx')) {
-        files.push(full)
-      }
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (IGNORED_DIRS.has(entry.name)) continue
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      files.push(...collectSourceFiles(full))
+    } else if (entry.name.endsWith('.tsx') && !entry.name.endsWith('.test.tsx')) {
+      files.push(full)
     }
-  } catch (_err) {
-    // Directory doesn't exist, skip
   }
   return files
 }
 
-const PROSE_LINE = /^[A-Za-z0-9][A-Za-z0-9 ,.:;'&()+/-]*$/
-const SYNTAX_CHARS = /[{}<>=;`]/
-const CODE_LINE =
-  /^(return|export|import|const|let|var|function|if|else|case|default|await|void|new|throw|interface|type|enum)\b/
-const ATTRIBUTE_PATTERN = /(?:label|title|alt|aria-label|placeholder)=["']([^"']+)["']/g
+function isUserVisibleText(raw: string): boolean {
+  const text = raw.trim()
+  if (!text || ALLOWLIST.has(text)) return false
+  if (!WORD_CHAR.test(text) || !LETTER.test(text)) return false
+  if (!text.includes(' ') && text === text.toLowerCase() && !/\p{Script=Han}/u.test(text)) {
+    return false
+  }
+  return true
+}
 
-function hardcodedTextNodes(file: string): string[] {
+function isInsideError(node: ts.Node): boolean {
+  let cur: ts.Node | undefined = node
+  while (cur) {
+    if (ts.isNewExpression(cur) && cur.expression.getText().endsWith('Error')) return true
+    cur = cur.parent
+  }
+  return false
+}
+
+function isCompared(node: ts.Node): boolean {
+  return (
+    ts.isBinaryExpression(node.parent) &&
+    (node.parent.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken ||
+      node.parent.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken)
+  )
+}
+
+function enclosingJsxAttributeName(node: ts.Node): string | undefined {
+  let cur: ts.Node | undefined = node.parent
+  while (cur) {
+    if (ts.isJsxAttribute(cur)) return cur.name.getText()
+    if (ts.isJsxElement(cur) || ts.isStatement(cur)) return undefined
+    cur = cur.parent
+  }
+  return undefined
+}
+
+function scanTsxSource(filePath: string, sourceText: string): string[] {
+  const sf = ts.createSourceFile(
+    filePath,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX
+  )
   const violations: string[] = []
-  const content = readFileSync(file, 'utf-8')
-  const lines = content.split('\n')
 
-  // Check for hardcoded attributes
-  for (const [i, line] of lines.entries()) {
-    for (const attrMatch of line.matchAll(ATTRIBUTE_PATTERN)) {
-      const value = attrMatch[1]
-      if (ALLOWLIST.has(value)) continue
-      // Single lowercase tokens are not prose (e.g., wrapped classname)
-      if (!value.includes(' ') && value === value.toLowerCase()) continue
-      violations.push(`${file}:${i + 1}: [attr] ${value}`)
-    }
+  const record = (node: ts.Node, kind: string, text: string) => {
+    const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf))
+    violations.push(`${filePath}:${line + 1}: [${kind}] ${text.trim()}`)
   }
 
-  // Check for whole-line text nodes and inline text
-  for (const [i, line] of lines.entries()) {
-    const trimmed = line.trim()
-
-    // Skip empty lines and comments
-    if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('/*')) continue
-
-    // Skip lines with JSX syntax markers
-    if (SYNTAX_CHARS.test(trimmed)) continue
-
-    // Skip code lines
-    if (CODE_LINE.test(trimmed)) continue
-
-    // Extract text content from JSX tags
-    // Match: >Text< or >Text</ patterns that aren't empty/whitespace/variables
-    const textNodeMatches = line.matchAll(/>([^<{}]+)</g)
-    for (const match of textNodeMatches) {
-      const text = match[1].trim()
-
-      // Skip if contains variable references {anything}
-      if (text.includes('{')) continue
-
-      // Skip whitespace-only matches
-      if (!text || /^\s+$/.test(text)) continue
-
-      // Skip if it's valid prose (not a single lowercased word or symbol)
-      if (PROSE_LINE.test(text)) {
-        if (ALLOWLIST.has(text)) continue
-        // Single lowercase tokens are not prose
-        if (!text.includes(' ') && text === text.toLowerCase()) continue
-        violations.push(`${file}:${i + 1}: ${text}`)
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxText(node) && isUserVisibleText(node.getText(sf))) {
+      record(node, 'jsx-text', node.getText(sf))
+    } else if (
+      (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) &&
+      !isInsideError(node) &&
+      !isCompared(node)
+    ) {
+      const attr = enclosingJsxAttributeName(node)
+      if (attr && VISIBLE_ATTRIBUTE.test(attr) && isUserVisibleText(node.text)) {
+        record(node, `attr:${attr}`, node.text)
       }
     }
+    ts.forEachChild(node, visit)
   }
 
+  visit(sf)
   return violations
 }
 
-describe('Hardcoded strings gate', () => {
-  test('route and feature files contain no hardcoded user-facing text nodes', () => {
-    const violations = [
-      ...tsxFiles(ROUTES_DIR).flatMap(hardcodedTextNodes),
-      ...tsxFiles(FEATURES_DIR).flatMap(hardcodedTextNodes),
-    ]
+describe('Hardcoded strings AST gate', () => {
+  test('catches planted hardcoded JSX text and visible attributes', () => {
+    const planted = `
+      export function Demo() {
+        return (
+          <section aria-label="Invoice Summary">
+            <h1>Invoice Total</h1>
+            <button title="Save Draft">Create</button>
+          </section>
+        )
+      }
+    `
+    const found = scanTsxSource('planted.tsx', planted)
+    expect(found.length).toBe(4)
+    expect(found.some(v => v.includes('Invoice Total'))).toBe(true)
+    expect(found.some(v => v.includes('Create'))).toBe(true)
+    expect(found.some(v => v.includes('attr:title'))).toBe(true)
+    expect(found.some(v => v.includes('attr:aria-label'))).toBe(true)
+  })
+
+  test('ignores brand allowlist, technical attributes, and Error messages', () => {
+    const clean = `
+      export function Demo({ label }: { label: string }) {
+        if (label === 'Draft') throw new Error('Invoice not found')
+        return <div className="flex gap-2"><span>kongmy-stack</span>{label}</div>
+      }
+    `
+    expect(scanTsxSource('clean.tsx', clean)).toEqual([])
+  })
+
+  test('all web TSX files contain no hardcoded user-facing text', () => {
+    const files = collectSourceFiles(WEB_SRC)
+    expect(files.length).toBeGreaterThan(0)
+    const violations = files.flatMap(file => scanTsxSource(file, readFileSync(file, 'utf-8')))
     expect(violations).toEqual([])
   })
 })

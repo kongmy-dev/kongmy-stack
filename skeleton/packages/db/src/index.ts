@@ -47,6 +47,7 @@ export { invoiceRepo, type Invoice, type InvoiceInput } from './repos'
 
 // Scope
 export {
+  ScopeViolationError,
   withScope,
   assertEntityInScope,
   type TenantScope,

@@ -60,5 +60,10 @@
   "errors_business_rule_violation": "Business rule violation",
   "invoices_customer_name_placeholder": "Acme Corp",
   "invoices_number_placeholder": "INV-001",
-  "invoices_notes_placeholder": "Additional notes..."
+  "invoices_notes_placeholder": "Additional notes...",
+  "app_footer": "kongmy-stack template system",
+  "auth_login_title": "Login",
+  "auth_dev_credentials": "Dev Credentials:",
+  "auth_dev_admin": "Admin: admin@dev.local / dev-admin-password",
+  "auth_dev_clerk": "Clerk: clerk@dev.local / dev-clerk-password"
 }

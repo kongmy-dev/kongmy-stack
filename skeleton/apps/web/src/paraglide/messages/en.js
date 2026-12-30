@@ -504,3 +504,43 @@ export const invoices_number_placeholder = () => `INV-001`
  */
 /* @__NO_SIDE_EFFECTS__ */
 export const invoices_notes_placeholder = () => `Additional notes...`
+
+
+/**
+ * 
+ * @returns {string}
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export const app_footer = () => `kongmy-stack template system`
+
+
+/**
+ * 
+ * @returns {string}
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export const auth_login_title = () => `Login`
+
+
+/**
+ * 
+ * @returns {string}
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export const auth_dev_credentials = () => `Dev Credentials:`
+
+
+/**
+ * 
+ * @returns {string}
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export const auth_dev_admin = () => `Admin: admin@dev.local / dev-admin-password`
+
+
+/**
+ * 
+ * @returns {string}
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export const auth_dev_clerk = () => `Clerk: clerk@dev.local / dev-clerk-password`

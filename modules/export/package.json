@@ -1,0 +1,25 @@
+{
+  "name": "export-module",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Zero-dependency streaming ZIP writer and Excel-safe CSV serializer for tenant data exports",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts",
+      "types": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "bun test",
+    "verify": "bun run typecheck && bun test",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/node": "^20.10.0",
+    "typescript": "^5.3.3"
+  }
+}

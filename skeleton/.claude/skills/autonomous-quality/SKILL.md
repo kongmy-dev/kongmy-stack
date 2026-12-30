@@ -37,7 +37,7 @@ Invoke once per **major milestone** (new screen, multi-phase workflow, or archit
 
 ### Prerequisites
 - Every Tier 1 deterministic check and affected unit/e2e test is green.
-- The repo maintains a concise `docs/design.md` defining:
+- The repo maintains a concise design spec (instantiated from `docs/design.md.template`) defining:
   1. Aesthetic stance & density
   2. Layout & spatial grammar (desktop vs compact vs phone breakpoints, sticky bars, sheets/dialogs)
   3. Semantic colour & typography hierarchy (including `tabular-nums` for figures)
@@ -48,7 +48,7 @@ Invoke once per **major milestone** (new screen, multi-phase workflow, or archit
 ### Run Two Fresh-Context Critics in Parallel (Read-Only)
 
 1. **Code & Domain Critic:** Reviews `git diff <base>..HEAD` plus connected callers without seeing the implementation chat. Reports **Blocking** (auth/tenancy gaps, split transactions, decimal/timezone bugs, migration hazards) and **Should fix** (unused exports, missing isolation/error tests).
-2. **Visual & Design Critic (UI milestones):** Captures live screenshots against realistic seeded data at **`1440×900`**, **`900×800`**, and **`390×844`** across roles and key interactive states (view, edit, open dialog/sheet, empty state). Compares directly against `docs/design.md` and any reference mock, flagging **Visual Blocking** issues (horizontal overflow, wrong role visibility, generic SaaS card bloat, missing domain visualisations, unreadable hierarchy) vs **Polish**.
+2. **Visual & Design Critic (UI milestones):** Captures live screenshots against realistic seeded data at **`1440×900`**, **`900×800`**, and **`390×844`** across roles and key interactive states (view, edit, open dialog/sheet, empty state). Compares directly against the project's design spec (from `docs/design.md.template`) and any reference mock, flagging **Visual Blocking** issues (horizontal overflow, wrong role visibility, generic SaaS card bloat, missing domain visualisations, unreadable hierarchy) vs **Polish**.
 
 ### Exit Criteria
 - Main session fixes all **Blocking** and **Visual Blocking** findings (critics never edit or commit).

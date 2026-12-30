@@ -14,6 +14,15 @@
  *   scoped.getById("inv_789"); // throws if invoice.organization_id != "org_123"
  */
 
+export class ScopeViolationError extends Error {
+  readonly code = 'FORBIDDEN' as const
+
+  constructor(message: string) {
+    super(message)
+    this.name = 'ScopeViolationError'
+  }
+}
+
 export interface TenantScope {
   org: string
   branch: string
@@ -48,12 +57,12 @@ export function withScope<RepoT extends Record<string, unknown>>(
       if (prop === 'assertScope') {
         return (entity: { organization_id: string; branch_id?: string }) => {
           if (entity.organization_id !== scope.org) {
-            throw new Error(
+            throw new ScopeViolationError(
               `Cross-tenant access violation: expected org ${scope.org}, got ${entity.organization_id}`
             )
           }
           if (entity.branch_id && entity.branch_id !== scope.branch) {
-            throw new Error(
+            throw new ScopeViolationError(
               `Cross-branch access violation: expected branch ${scope.branch}, got ${entity.branch_id}`
             )
           }
@@ -81,12 +90,12 @@ export function assertEntityInScope(
   scope: TenantScope
 ): void {
   if (entity.organization_id !== scope.org) {
-    throw new Error(
+    throw new ScopeViolationError(
       `Cross-tenant access violation: expected org ${scope.org}, got ${entity.organization_id}`
     )
   }
   if (entity.branch_id && entity.branch_id !== scope.branch) {
-    throw new Error(
+    throw new ScopeViolationError(
       `Cross-branch access violation: expected branch ${scope.branch}, got ${entity.branch_id}`
     )
   }

@@ -94,7 +94,7 @@ registry/            # LATER: shadcn-format manifests for file items (earn it af
 
 ## Current state
 
-Skeleton (`apps/{api,web}`, `packages/{contract,core,db}`) plus four modules: `money`, `queue`, `events`, `agentic`. `modules/ledger` stays out until a second consumer wants double-entry. Open work is `TASKS.md`.
+Skeleton (`apps/{api,web}`, `packages/{contract,core,db}`) plus five modules: `money`, `queue`, `events`, `agentic`, `export`. `modules/ledger` stays out until a second consumer wants double-entry. Open work is `TASKS.md`.
 
 **Gates.** `skeleton`'s `bun run ci` = format:check · lint · typecheck · boundaries · contracts · skill-refs · tests; the shipped workflow runs `bun run ci`, never a restatement of it. Every module `typecheck` also checks `tests/` via `tsconfig.test.json`. `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` are on everywhere, so a strict consumer never patches a module. `modules/` extends skeleton's Biome config, because skeleton's `ci` grades vendored modules in the consumer.
 
